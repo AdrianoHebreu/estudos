@@ -16,6 +16,7 @@ Isto **não é uma aplicação**: não há nada para instalar nem executar na ra
 | [`english_studies`](english_studies) | Inglês do A1 ao A2 e além, para falantes de português, com plano de imersão em casa: sons e ortografia, gramática base e inglês real com roteiro interativo de 12 semanas | 00 a 14 | Markdown |
 | [`git_studies`](git_studies) | Git, dos fundamentos aos conflitos, ao trabalho em equipa e ao Git avançado | 00 a 13 | Só `.docx`/`.pptx` |
 | [`graphQL_studies`](graphQL_studies) | GraphQL, do primeiro pedido à produção (schema, resolvers, Apollo, paginação, erros, autorização, desempenho), com um servidor de estudo em Node | 00 a 14 | Markdown |
+| [`hebrew_studies`](hebrew_studies) | Hebraico moderno do zero ao avançado, para falantes de português: alfabeto e vogais, gramática, conversação por situações, hebraico avançado e como ler e ouvir hebraico real; módulos complementares (vocabulário por temas, cultura e festas, hebraico bíblico, teclado) e roteiro interativo de 52 semanas | 00 a 22 | Markdown |
 | [`Integration_suite_studies`](Integration_suite_studies) | SAP Integration Suite: iFlows, Groovy, APIs, eventos, B2B, migração e projeto de integração com ERP simulado | 00 a 15 | Markdown |
 | [`javascript_studies`](javascript_studies) | JavaScript de A a Z: linguagem, assincronismo, módulos, DOM, Proxy/Reflect, padrões de projeto e projeto final | 00 a 16 (65 aulas) | JSON |
 | [`mongodb_studies`](mongodb_studies) | MongoDB com Docker Compose e Python: documentos, CRUD, modelação, agregações, índices, transações, segurança e replica set | 00 a 11 | Markdown |
@@ -50,7 +51,7 @@ Os `.docx` e `.pptx` **não se editam à mão**: são produzidos por scripts Pyt
 
 | Cursos | Onde está o conteúdo | Gerador |
 |---|---|---|
-| `graphQL_studies`, `supabase_studies`, `codex_studies`, `python_studies`, `solution_architect_studies`, `docker_studies`, `mongodb_studies`, `sql_database_studies`, `cobol_estudies`, `bun_studies`, `Integration_suite_studies`, `english_studies` | Um `.md` ao lado do `.docx`/`.pptx`, em cada pasta de módulo | `tools/build_course_artifacts.py` |
+| `graphQL_studies`, `supabase_studies`, `codex_studies`, `python_studies`, `solution_architect_studies`, `docker_studies`, `mongodb_studies`, `sql_database_studies`, `cobol_estudies`, `bun_studies`, `Integration_suite_studies`, `english_studies`, `hebrew_studies` | Um `.md` ao lado do `.docx`/`.pptx`, em cada pasta de módulo | `tools/build_course_artifacts.py` |
 | `javascript_studies`, `typescript_studies` | JSON em `content-source/<módulo>/` | `tools/build_lesson.py` |
 | `claude_code_studies`, `git_studies` | Não há fonte guardada: só existem os documentos | n/a |
 
@@ -93,4 +94,4 @@ Se um `.docx` estiver aberto no Word, essa geração falha nesse ficheiro (está
 
 ## Estado
 
-Os quinze cursos estão completos. O mais recente é o de inglês (`english_studies`), com um roteiro interativo de 12 semanas. O de SAP Integration Suite foi aprofundado a partir da documentação oficial da SAP e ainda falta validar os laboratórios no tenant.
+Os dezasseis cursos estão completos. O mais recente é o de hebraico (`hebrew_studies`), escrito por partes, conferido automaticamente com o dicionário Pealim e ainda sem revisão por um falante nativo; o anterior é o de inglês (`english_studies`), com um roteiro interativo de 12 semanas. O de SAP Integration Suite foi aprofundado a partir da documentação oficial da SAP e ainda falta validar os laboratórios no tenant.

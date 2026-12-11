@@ -1,0 +1,52 @@
+{
+  "nota": "Plano do roteiro de 52 semanas. Cada bloco diz quantas semanas leva um módulo e que recursos usar no dia de ouvir (o primeiro) e no dia de falar (o último). temas_19 junta à semana indicada o vocabulário de um tema do módulo 19. Depois de editar, corre python tools/roteiro/build_roteiro.py.",
+  "recursos": {
+    "pealim": {"name": "Pealim", "url": "https://www.pealim.com/", "use_pt": "Ouve no Pealim cada palavra nova da semana e repete-a logo a seguir."},
+    "forvo": {"name": "Forvo", "url": "https://forvo.com/languages/he/", "use_pt": "Procura no Forvo cinco palavras da semana e compara duas vozes diferentes."},
+    "streetwise": {"name": "StreetWise Hebrew", "url": "https://www.streetwisehebrew.com/", "use_pt": "Ouve um episódio curto do StreetWise Hebrew e anota as expressões que reconheces."},
+    "pod101": {"name": "HebrewPod101", "url": "https://www.hebrewpod101.com/", "use_pt": "Ouve uma lição do teu nível no HebrewPod101 e repete os diálogos em voz alta."},
+    "kan": {"name": "Kan", "url": "https://www.kan.org.il/", "use_pt": "Vê 10 minutos de um programa da Kan (de preferência infantil ou com legendas) e anota três palavras."},
+    "lingq": {"name": "LingQ", "url": "https://www.lingq.com/en/learn-hebrew-online/", "use_pt": "Lê e ouve um texto curto no LingQ e guarda as palavras que não conheces."},
+    "ynet": {"name": "ynet", "url": "https://www.ynet.co.il/", "use_pt": "Lê os títulos das notícias do dia no ynet e tenta perceber o tema de três deles."},
+    "duolingo": {"name": "Duolingo", "url": "https://www.duolingo.com/course/he/en/Learn-Hebrew", "use_pt": "Faz uma lição de Duolingo como revisão rápida das letras e das palavras."},
+    "italki": {"name": "italki", "url": "https://www.italki.com/", "use_pt": "Opcional: marca uma conversa curta com um professor ou parceiro de conversa e usa as tuas cinco frases."},
+    "gravar": {"name": "Gravação no telemóvel", "url": "", "use_pt": "Ouve a gravação e compara com o áudio do Pealim; repete as palavras em que hesitaste."},
+    "hebcal": {"name": "Hebcal", "url": "https://www.hebcal.com/holidays/", "use_pt": "Procura no Hebcal as datas das festas deste ano e lê os nomes em hebraico."},
+    "mechon": {"name": "Mechon Mamre", "url": "https://mechon-mamre.org/", "use_pt": "Lê no Mechon Mamre os versículos da aula com a tradução ao lado e lê-os em voz alta."},
+    "nakdan": {"name": "Nakdan (Dicta)", "url": "https://nakdan.dicta.org.il/", "use_pt": "Cola no Nakdan uma frase que escreveste sem vogais e confere as vogais que o site acrescenta."}
+  },
+  "blocos": [
+    {"modulo": "00", "semanas": 1, "bloco": "Começar", "recursos": ["forvo", "gravar"]},
+    {"modulo": "22", "semanas": 1, "bloco": "Começar", "recursos": ["duolingo", "nakdan"]},
+    {"modulo": "01", "semanas": 2, "bloco": "Ler", "recursos": ["forvo", "gravar"]},
+    {"modulo": "02", "semanas": 2, "bloco": "Ler", "recursos": ["forvo", "gravar"]},
+    {"modulo": "03", "semanas": 2, "bloco": "Ler", "recursos": ["pealim", "gravar"]},
+    {"modulo": "04", "semanas": 1, "bloco": "Bases", "recursos": ["pod101", "gravar"]},
+    {"modulo": "05", "semanas": 2, "bloco": "Bases", "recursos": ["pealim", "gravar"]},
+    {"modulo": "06", "semanas": 1, "bloco": "Bases", "recursos": ["pod101", "gravar"]},
+    {"modulo": "07", "semanas": 1, "bloco": "Bases", "recursos": ["pod101", "gravar"]},
+    {"modulo": "08", "semanas": 2, "bloco": "Bases", "recursos": ["streetwise", "italki"]},
+    {"modulo": "09", "semanas": 3, "bloco": "Tempos e verbos", "recursos": ["pealim", "gravar"]},
+    {"modulo": "10", "semanas": 3, "bloco": "Tempos e verbos", "recursos": ["pod101", "gravar"]},
+    {"modulo": "11", "semanas": 3, "bloco": "Tempos e verbos", "recursos": ["pealim", "nakdan"]},
+    {"modulo": "12", "semanas": 3, "bloco": "Tempos e verbos", "recursos": ["streetwise", "italki"]},
+    {"modulo": "13", "semanas": 6, "bloco": "Conversar", "recursos": ["streetwise", "italki"]},
+    {"modulo": "14", "semanas": 6, "bloco": "Conversar", "recursos": ["kan", "italki"]},
+    {"modulo": "15", "semanas": 7, "bloco": "Conversar", "recursos": ["lingq", "ynet", "italki"]},
+    {"modulo": "20", "semanas": 2, "bloco": "Complementares", "recursos": ["hebcal", "kan", "gravar"]},
+    {"modulo": "21", "semanas": 2, "bloco": "Complementares", "recursos": ["mechon", "gravar"]},
+    {"modulo": "17", "semanas": 2, "bloco": "Revisão geral", "recursos": ["kan", "italki"]}
+  ],
+  "temas_19": {
+    "8": "A casa",
+    "9": "O corpo e a saúde",
+    "10": "A roupa",
+    "11": "O tempo e a natureza",
+    "12": "Os animais",
+    "13": "A cidade",
+    "14": "O trabalho",
+    "15": "A tecnologia",
+    "16": "As viagens",
+    "17": "Os sentimentos"
+  }
+}
