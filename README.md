@@ -8,7 +8,7 @@ Isto **não é uma aplicação**: não há nada para instalar nem executar na ra
 
 | Pasta | Tema | Módulos | Fonte do conteúdo |
 |---|---|---|---|
-| [`bun_studies`](bun_studies) | Bun: as funcionalidades nativas do runtime sem bibliotecas npm (ficheiros, servidor HTTP com OpenAPI e Swagger, SQLite, PostgreSQL, MySQL, Redis, S3, testes, bundler). | 00 a 15 | Markdown |
+| [`bun_studies`](bun_studies) | Bun: as funcionalidades nativas do runtime sem bibliotecas npm (ficheiros, servidor HTTP com OpenAPI e Swagger, SQLite, PostgreSQL, MySQL, Redis, S3, testes, bundler), revisto para o Bun 1.5.0 com as novas ferramentas (bun check, bun lint, bun fmt, bun compile). | 00 a 16 | Markdown |
 | [`claude_code_studies`](claude_code_studies) | Claude Code, a ferramenta de linha de comandos da Anthropic: comandos, permissões, `CLAUDE.md`, subagentes, skills, hooks, MCP e modo headless | 00 a 12 | Só `.docx`/`.pptx` |
 | [`codex_studies`](codex_studies) | Codex CLI: instalação, modelos e esforço de raciocínio, comandos, configuração, permissões, Git, automação e integrações | 00 a 13 | Markdown |
 | [`cobol_estudies`](cobol_estudies) | COBOL com GnuCOBOL em Docker: estrutura, dados e PICTURE, ficheiros sequenciais e indexados, relatórios, subprogramas, depuração e integração com sistemas atuais | 00 a 13 | Markdown |
@@ -81,7 +81,7 @@ Se um `.docx` estiver aberto no Word, essa geração falha nesse ficheiro (está
 |---|---|---|
 | `graphQL_studies/14-Servidor-de-Estudo/servidor` | Servidor GraphQL (Apollo Server 5, dados em memória, DataLoader) com testes e pedidos para a extensão REST Client | `npm install` e `npm test` |
 | `python_studies/14-Projetos-por-Area/projetos` | Quatro mini projetos (automação, administração de sistemas, API web com FastAPI, análise de dados com pandas) | Ver a aula do módulo 14; dois precisam de `pip install -r requirements.txt` num ambiente virtual |
-| `bun_studies/*/exemplos` | Programas TypeScript executados com o Bun 1.4.0 (sem pacotes npm), incluindo a API da loja com OpenAPI e Swagger UI em `03-Servidor-HTTP/exemplos/loja-api` | Ver a aula do módulo respetivo |
+| `bun_studies/*/exemplos` | Programas TypeScript executados com o Bun 1.5.0 (sem pacotes npm; o módulo 16 usa só o @types/bun), incluindo a API da loja com OpenAPI e Swagger UI em `03-Servidor-HTTP/exemplos/loja-api` | Ver a aula do módulo respetivo |
 | `cobol_estudies/*/exemplos` | Programas COBOL e dados usados nas aulas; compilam com o GnuCOBOL (o `Dockerfile` está em `cobol_estudies/00-Introducao/ambiente`) | Ver o módulo 00 do curso |
 | `mongodb_studies/*/exemplos` | Ficheiros Docker Compose e scripts (mongosh e Python) usados nas aulas; precisam do Docker. Os segredos vêm de variáveis de ambiente, nunca do repositório | Ver a aula do módulo respetivo |
 | `sql_database_studies/00-Introducao/dados` | `loja.sql`, os dados da «loja» que correm em SQLite, PostgreSQL, MySQL e SQL Server | Ver o módulo 00 |

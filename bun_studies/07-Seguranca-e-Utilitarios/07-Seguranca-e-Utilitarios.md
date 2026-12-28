@@ -1,8 +1,8 @@
 # 07 Segurança e utilitários
 
-Este módulo percorre a «caixa de ferramentas» que o Bun traz no próprio executável: palavras-passe, hashes, criptografia da Web, identificadores, tokens CSRF, credenciais do sistema, comparação e formatação de dados, compressão, versões, YAML, TOML e Markdown. A pergunta é a de sempre: o que é que deixas de instalar do npm?
+Este módulo percorre a «caixa de ferramentas» que o Bun traz no próprio executável: palavras-passe, hashes, criptografia da Web, identificadores, tokens CSRF, credenciais do sistema, comparação e formatação de dados, diferenças entre textos, compressão, versões, YAML, TOML e Markdown. A pergunta é a de sempre: o que é que deixas de instalar do npm?
 
-Todas as saídas foram obtidas com o Bun 1.4.0 (revisão 34cbb9a40) no Windows 11, em Git Bash. A documentação já descreve a 1.4.5; onde algo da documentação não existia ou se comportava de outra forma, digo-o. Cada API foi confirmada com typeof e executada. Os doze ficheiros de 07-Seguranca-e-Utilitarios/exemplos correm com bun run ficheiro.ts e não usam pacotes do npm nem portas de rede.
+Todas as saídas foram obtidas com o Bun 1.5.0 (revisão 9749a871a) no Windows 11, em Git Bash: reexecutei os doze exemplos escritos para a 1.4.0 e acrescentei dois (13-diff-catalogo.ts e 14-allkeyed-e-clone.ts). Onde a 1.4.0 dava outro resultado, digo-o numa nota. Cada API foi confirmada com typeof e executada. Os catorze ficheiros de 07-Seguranca-e-Utilitarios/exemplos correm com bun run ficheiro.ts e não usam pacotes do npm nem portas de rede.
 
 **NOTA:** o que sei da documentação (por exemplo, os valores por omissão de gzip e zstd) está indicado como tal; o que vem das minhas execuções diz-se «medi» ou «executei». Os tempos desta lição foram medidos numa máquina partilhada: variam muito de execução para execução (um mesmo teste deu o triplo do tempo noutra corrida). Retira ordens de grandeza, não números exatos.
 
@@ -20,7 +20,7 @@ Bun.password guarda palavras-passe com algoritmos feitos para serem lentos de pr
 
 O formato do hash contém tudo o que o verify precisa: o argon2 usa o formato PHC (algoritmo, versão, memória em KiB, iterações, paralelismo, sal, hash), o bcrypt usa o formato MCF ($2b, custo, sal e hash juntos). O sal é gerado automaticamente: dois hashes da mesma palavra-passe saíram diferentes (executei).
 
-| Parâmetro | Algoritmo | Significado | Limites (erros reais da 1.4.0) |
+| Parâmetro | Algoritmo | Significado | Limites (erros reais, iguais na 1.4.0 e na 1.5.0) |
 |---|---|---|---|
 | algorithm | ambos | argon2id (omissão), argon2i, argon2d ou bcrypt | outro valor: erro |
 | memoryCost | argon2 | memória em KiB (omissão 65536, ou seja 64 MiB) | menor que 8: Memory cost must be at least 8 |
@@ -29,7 +29,7 @@ O formato do hash contém tudo o que o verify precisa: o argon2 usa o formato PH
 
 O OWASP recomenda no mínimo argon2id com 19 MiB, 2 iterações e paralelismo 1 (memoryCost 19456) e, para bcrypt, custo 10 ou mais. O argon2i e o argon2d também funcionam (executei), mas para palavras-passe usa o argon2id.
 
-Tempos medidos (02-password-tempos.ts, melhor de 7 execuções, 8 núcleos, máquina ocupada):
+Tempos medidos (02-password-tempos.ts, melhor de 7 execuções, 8 núcleos, máquina ocupada; intervalos de várias corridas na 1.4.0, e uma corrida na 1.5.0 caiu dentro deles ou abaixo: argon2id por omissão 161 e 135 ms, bcrypt custo 10 54 ms, bcrypt custo 12 233 ms):
 
 | Configuração | hash | verify |
 |---|---|---|
@@ -42,13 +42,13 @@ Tempos medidos (02-password-tempos.ts, melhor de 7 execuções, 8 núcleos, máq
 
 O hash e o verify custam o mesmo (o atacante também paga isto por cada tentativa), e um custo mais alto escala quase como esperado: o bcrypt duplica o tempo por cada unidade de custo. Escolhe o custo pelo teu servidor: um login deve demorar centenas de milissegundos, não segundos.
 
-**ATENÇÃO:** as versões assíncronas correm fora da thread principal: com um hash de um segundo, o temporizador de 5 ms disparou 68 a 205 vezes, ou seja, o event loop continuou livre. Com hashSync o temporizador disparou uma vez: o processo ficou bloqueado. Num servidor usa sempre hash e verify (assíncronos).
+**ATENÇÃO:** as versões assíncronas correm fora da thread principal: com um hash de um segundo, o temporizador de 5 ms disparou 58 a 205 vezes, ou seja, o event loop continuou livre. Com hashSync o temporizador disparou uma vez: o processo ficou bloqueado. Num servidor usa sempre hash e verify (assíncronos).
 
-**NOTA:** o bcrypt trunca palavras-passe com mais de 72 bytes. A documentação diz que o Bun faz um SHA-512 prévio nessas palavras-passe para não truncar em silêncio, e confirmei-o: com 100 letras a, a palavra-passe com 101 foi recusada (false). Aceita também Uint8Array. Uma palavra-passe vazia dá erro (password must not be empty), e um hash que não é hash dá PASSWORD_UNSUPPORTED_ALGORITHM.
+**NOTA:** o bcrypt trunca palavras-passe com mais de 72 bytes. A documentação diz que o Bun faz um SHA-512 prévio nessas palavras-passe para não truncar em silêncio, e confirmei-o: com 100 letras a, a palavra-passe com 101 foi recusada (false). Aceita também Uint8Array. Uma palavra-passe vazia dá erro (password must not be empty), e um hash que não é hash dá PASSWORD_UNSUPPORTED_ALGORITHM. Na 1.5.0, passar outra coisa que não texto ou bytes (um número, um objeto) ao hash ou ao verify lança TypeError ERR_INVALID_ARG_TYPE: password must be a string, ArrayBuffer or ArrayBufferView.
 
 ## Bun.CryptoHasher e Bun.hash
 
-Bun.CryptoHasher faz hashes criptográficos e HMAC (03-hash.ts). A lista real de algoritmos da 1.4.0 está em Bun.CryptoHasher.algorithms: blake2b256, blake2b512, blake2s256, md4, md5, ripemd160, sha1, sha224, sha256, sha384, sha512, sha512-224, sha512-256, sha3-224, sha3-256, sha3-384, sha3-512, shake128 e shake256.
+Bun.CryptoHasher faz hashes criptográficos e HMAC (03-hash.ts). A lista real de algoritmos (igual na 1.4.0 e na 1.5.0) está em Bun.CryptoHasher.algorithms: blake2b256, blake2b512, blake2s256, md4, md5, ripemd160, sha1, sha224, sha256, sha384, sha512, sha512-224, sha512-256, sha3-224, sha3-256, sha3-384, sha3-512, shake128 e shake256.
 
     new Bun.CryptoHasher("sha256").update("loja: encomenda 12").digest("hex");
     // 75dcfd7352e03c862b6e8bc93017541aaf45f2982fb1cba3d7bb1122af00397f   (igual ao do node:crypto)
@@ -60,6 +60,8 @@ O segundo argumento do construtor é a chave HMAC. O digest aceita hex, base64 o
 - no hasher normal, depois do digest o objeto volta ao início: um segundo digest do sha1 deu da39a3ee... (a entrada vazia);
 - no hasher HMAC isso não acontece: reutilizá-lo dá o erro HMAC has been consumed and is no longer usable;
 - o HMAC suporta menos algoritmos: shake128, shake256 e blake2s256 dão HMAC is not supported for this algorithm yet.
+
+**NOTA:** na 1.5.0, update(texto, "utf-16le") faz o hash dos bytes UTF-16LE (executei: dá o mesmo que update(Buffer.from(texto, "utf16le"))). Na 1.4.0 fazia o hash do texto em UTF-8, por isso um digest antigo feito assim muda. Com "utf16le", sem hífen, nada mudou.
 
 Bun.hash é outra família: hashes não criptográficos, muito rápidos, para chaves de cache, ETags, partição de dados e deteção de alterações. Nunca para palavras-passe, tokens nem integridade contra um atacante.
 
@@ -85,7 +87,7 @@ O padrão Web também está completo, sem imports (04-webcrypto.ts): crypto.subt
     const cifrado = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, aes, new TextEncoder().encode("NIF 123456789"));
     cifrado.byteLength;   // 29 = 13 de texto + 16 da etiqueta de autenticação
 
-Um byte adulterado faz o decrypt falhar com OperationError, que é a garantia do AES-GCM. A assinatura ECDSA P-256 tem 64 bytes e o Ed25519 também (ambos verificaram true). O subtle da 1.4.0 expõe ainda deriveKey, deriveBits, wrapKey, getPublicKey e funções de encapsulamento de chaves; só executei o que está acima.
+Um byte adulterado faz o decrypt falhar com OperationError, que é a garantia do AES-GCM. A assinatura ECDSA P-256 tem 64 bytes e o Ed25519 também (ambos verificaram true). O subtle expõe ainda deriveKey, deriveBits, wrapKey, getPublicKey e funções de encapsulamento de chaves (a mesma lista na 1.4.0 e na 1.5.0); só executei o que está acima.
 
 **ATENÇÃO:** o crypto.getRandomValues aceitou 70000 bytes de uma vez, quando a norma Web (nos browsers) limita a 65536 por chamada. Não dependas disso se o código também corre no browser.
 
@@ -115,7 +117,7 @@ Bun.CSRF.generate cria um token assinado com um segredo e uma validade; Bun.CSRF
     Bun.CSRF.verify(token, { secret: segredo, sessionId: "cliente-2" });   // false
     Bun.CSRF.verify(token, { secret: segredo });                           // false
 
-**ATENÇÃO:** passa sempre o sessionId (a sessão ou o utilizador). A documentação avisa que, sem ele, um token emitido a qualquer visitante valida para todos, e um atacante pode obter um token na sua sessão e reutilizá-lo contra a vítima. Na 1.4.0 o sessionId já existe e funciona (executei os três casos acima). Sem segredo, o generate usa um segredo em memória gerado pelo Bun (diz a documentação), que desaparece quando o processo termina e não é partilhado entre processos: num servidor com várias instâncias passa um segredo teu, vindo de uma variável de ambiente. O token é só uma peça: precisas de o pôr num campo do formulário ou num cabeçalho e de o verificar nos pedidos que alteram dados (isso é do módulo 03).
+**ATENÇÃO:** passa sempre o sessionId (a sessão ou o utilizador). A documentação avisa que, sem ele, um token emitido a qualquer visitante valida para todos, e um atacante pode obter um token na sua sessão e reutilizá-lo contra a vítima. O sessionId existe e funciona (executei os três casos acima na 1.4.0 e na 1.5.0). Sem segredo, o generate usa um segredo em memória gerado pelo Bun (diz a documentação), que desaparece quando o processo termina e não é partilhado entre processos: num servidor com várias instâncias passa um segredo teu, vindo de uma variável de ambiente. O token é só uma peça: precisas de o pôr num campo do formulário ou num cabeçalho e de o verificar nos pedidos que alteram dados (isso é do módulo 03).
 
 ## Bun.secrets
 
@@ -127,7 +129,7 @@ Bun.secrets guarda credenciais no cofre do sistema: Credential Manager no Window
     await Bun.secrets.get(c);                                              // Estudo_2026!
     await Bun.secrets.delete(c);                                           // true (false se já não existia)
 
-No exemplo guardei um valor fictício e apaguei-o logo a seguir; confirmei com cmdkey /list que não ficou nada. Detalhe do Windows: por omissão a credencial é gravada com persistência enterprise, e com um perfil móvel de domínio pode aparecer noutros computadores. O parâmetro persist: "local" (só Windows, ignorado no macOS e Linux) limita-a a esta máquina. Executei persist: "local" na 1.4.0 e foi aceite.
+No exemplo guardei um valor fictício e apaguei-o logo a seguir; confirmei com cmdkey /list que não ficou nada. Detalhe do Windows: por omissão a credencial é gravada com persistência enterprise, e com um perfil móvel de domínio pode aparecer noutros computadores. O parâmetro persist: "local" (só Windows, ignorado no macOS e Linux) limita-a a esta máquina. Executei persist: "local" na 1.4.0 e na 1.5.0 e foi aceite.
 
 ## Texto, comparação e formatação
 
@@ -150,29 +152,57 @@ Tudo em 06-utilitarios.ts.
     │ 2 │ 10 │ Caneca de Cerâmica │ 6.5   │ 200   │
     └───┴────┴────────────────────┴───────┴───────┘
 
+## Diferenças entre textos: Bun.diff
+
+Novo na 1.5.0: Bun.diff compara textos e arrays e cria, lê e aplica patches no formato unificado (o do git diff). Os resultados têm a mesma forma que os do pacote diff do npm. O exemplo 13-diff-catalogo.ts compara duas versões do catálogo da loja em CSV: na segunda, o Atlas Mundial baixou para 24.99, o Teclado Mecânico saiu e entrou um produto novo.
+
+    import { diff } from "bun";
+    const blocos = diff.lines(v1, v2);   // lista de { value, added, removed, count }
+    // - 3;Atlas Mundial;29.99;10
+    // + 3;Atlas Mundial;24.99;10
+    // - 6;Teclado Mecânico;79;0
+    // + 11;Rato sem Fios;19.9;15        (e 9 linhas iguais)
+
+    const patch = diff.createPatch(v1, v2, { oldFileName: "catalogo.csv", context: 1 });
+    // --- catalogo.csv
+    // +++ catalogo.csv
+    // @@ -3,6 +3,5 @@
+    //  2;Livro de Receitas;18.5;25
+    // -3;Atlas Mundial;29.99;10
+    // +3;Atlas Mundial;24.99;10
+    //  ...
+    diff.applyPatch(v1, patch) === v2;   // true
+    diff.parsePatch(patch);              // [{ newFileName: "catalogo.csv", hunks: [2 hunks] }]
+
+Um patch que já não bate com o texto lança um erro que diz porquê: depois de mudar o nome do Atlas na versão antiga, o applyPatch deu ERR_PATCH_DOES_NOT_APPLY - Hunk 1 does not apply: expected "3;Atlas Mundial;29.99;10" at line 4, found "3;Atlas Escolar;29.99;10". Há ainda words (por palavras: na linha do Atlas, só 29 passou a 24, porque o ponto separa palavras), chars (por carácter), arrays (elemento a elemento, com ===: os ids perderam o 6 e ganharam o 11) e hunks (o patch como objetos). Usos na loja: mostrar o que mudou num catálogo importado antes de o gravar, guardar o histórico de uma descrição como patches, ou rever uma alteração de configuração.
+
 ## Compressão
 
 Compressão síncrona e assíncrona sem bibliotecas (07-compressao.ts), sobre 116107 bytes de linhas JSON:
 
 | Função | Tamanho | Notas |
 |---|---|---|
-| Bun.gzipSync (omissão) | 9384 bytes | cabeçalho 1f 8b; nível 1: 21494, nível 9: 8915 |
-| Bun.deflateSync | 9366 bytes | sem cabeçalho gzip; inflateSync inverte |
-| Bun.zstdCompressSync (omissão) | 13751 bytes | nível 1: 10092 e nível 19: 5331 |
-| Bun.zstdCompress | 13751 bytes | versão assíncrona, devolve uma Promise |
+| Bun.gzipSync (omissão) | 12455 bytes | cabeçalho 1f 8b; nível 1: 14133, nível 9: 13004 |
+| Bun.deflateSync | 12437 bytes | sem cabeçalho gzip; inflateSync inverte |
+| Bun.zstdCompressSync (omissão) | 13094 bytes | nível 1: 11099 e nível 19: 5662 |
+| Bun.zstdCompress | 13094 bytes | versão assíncrona, devolve uma Promise |
 
-Os níveis por omissão confirmados executando: gzip 6 e zstd 3 (a documentação indica 1 a 22 para o zstd; nível 30 deu Compression level must be between 1 and 22 e o gzip rejeitou o nível 10 com Zlib error). Os resultados são Uint8Array, e dados que não são gzip dão Error: incorrect header check. Os tamanhos não dizem tudo: no ficheiro de 2,4 MB do exemplo 12 o zstd por omissão demorou cerca de 2 ms e o gzip cerca de 5 a 10 ms; o gzip nível 9 e o zstd nível 10 demoraram 20 a 30 ms. O zstd no nível 19 demorou 6,7 segundos nesse mesmo ficheiro (medi uma vez): só vale a pena para dados que se comprimem uma vez e se leem muitas.
+**NOTA:** a 1.5.0 traz codificadores novos de gzip, Brotli e zstd, usados também pelo node:zlib, pelo CompressionStream e pelo fetch. O resultado descomprime para os mesmos dados, mas os bytes são outros, por isso qualquer hash de um ficheiro comprimido muda (incluindo o shasum do bun pm pack). As notas da versão falam de tamanhos parecidos; nestes dados muito repetitivos não foi o que medi: na 1.4.0 o gzip por omissão dava 9384 bytes (agora 12455), o nível 9 dava 8915 e o zstd por omissão 13751. Neste ficheiro o gzip nível 9 até ficou maior do que o nível 6. Se guardas tamanhos ou hashes de dados comprimidos em testes, atualiza-os.
 
-Em streaming há CompressionStream e DecompressionStream do padrão Web. Aceitaram gzip, deflate, deflate-raw, zstd e brotli (executei new CompressionStream com cada um; o zstd e o brotli não os usei em dados). O resultado de um CompressionStream gzip teve o mesmo tamanho que o de Bun.gzipSync (9384 bytes) e Bun.gunzipSync leu-o. O brotli não tem função no objeto Bun (brotliCompressSync é undefined), mas o node:zlib tem brotliCompressSync e brotliDecompressSync (executei: 400 bytes de texto repetido deram 20 e voltaram iguais).
+Os níveis por omissão confirmados executando: gzip 6 e zstd 3 (a documentação indica 1 a 22 para o zstd; nível 30 deu Compression level must be between 1 and 22 e o gzip rejeitou o nível 10 com Zlib error: Invalid argument). Os resultados são Uint8Array, e dados que não são gzip dão Error: incorrect header check. Na 1.5.0, o Bun.gunzipSync descomprime um ficheiro gzip concatenado até ao fim (dois gzip seguidos de «ab» e «cd» deram «abcd»; antes parava no primeiro).
+
+Os tamanhos não dizem tudo. No ficheiro de 2,4 MB do exemplo 12 (melhor de 5 na 1.5.0): gzip por omissão 9 a 12 ms e 116710 bytes, gzip nível 9 18 ms e 73626 bytes, zstd por omissão 2,6 ms e 77603 bytes, zstd nível 10 17 ms e 39314 bytes. O zstd no nível 19 deu 38847 bytes em 0,13 s, quase o mesmo que o nível 10 (na 1.4.0 o nível 19 tinha demorado 6,7 s nesse ficheiro). Mede com os teus dados antes de escolher o nível.
+
+Em streaming há CompressionStream e DecompressionStream do padrão Web. Aceitaram gzip, deflate, deflate-raw, zstd e brotli (executei new CompressionStream com cada um). O resultado de um CompressionStream gzip teve o mesmo tamanho que o de Bun.gzipSync (12455 bytes) e Bun.gunzipSync leu-o. Na 1.5.0 o CompressionStream aceita a opção level: new CompressionStream("gzip", { level: 9 }) deu os mesmos 13004 bytes do Bun.gzipSync nível 9, e no mesmo texto o brotli deu 5486 bytes e o zstd 13091. O brotli não tem função no objeto Bun (brotliCompressSync é undefined), mas o node:zlib tem brotliCompressSync e brotliDecompressSync (executei: 400 bytes de texto repetido deram 20 e voltaram iguais).
 
 ## Tempo, processo e caminhos
 
 Tudo em 08-tempo-e-streams.ts.
 
-- Bun.nanoseconds() devolve nanosegundos desde o arranque do processo, como number. Um sleep de 50 ms mediu 51,4 ms com Bun.nanoseconds e 51,5 ms com performance.now(): para medir intervalos servem os dois.
+- Bun.nanoseconds() devolve nanosegundos desde o arranque do processo, como number. Um sleep de 50 ms mediu 50,3 ms com Bun.nanoseconds e 50,4 ms com performance.now(): para medir intervalos servem os dois.
 - Bun.sleep(ms) é assíncrono (aceita também uma Date) e Bun.sleepSync(ms) bloqueia o processo (mediu 20,4 ms para 20).
 - Bun.peek(promessa) lê o resultado sem await, se a promessa já estiver resolvida (42); numa promessa pendente devolve a própria promessa; Bun.peek.status dá pending, fulfilled ou rejected. É uma API avançada, para evitar micro-ticks em código crítico.
-- Bun.version dá 1.4.0 e Bun.revision o commit (34cbb9a40...).
+- Bun.version dá 1.5.0 e Bun.revision o commit (9749a871a...).
 - Bun.which("bun") devolveu no Windows um caminho com barras invertidas e terminado em .exe (a pasta .bun/bin da tua conta) e null para um programa inexistente; aceita { PATH } para procurar noutro sítio.
 - Bun.pathToFileURL converte C:/loja/ficheiro com espaços.txt em file:///C:/loja/ficheiro%20com%20espa%C3%A7os.txt, e Bun.fileURLToPath faz o inverso (no Windows devolve barras invertidas).
 - Bun.openInEditor(caminho) abre o ficheiro no editor do utilizador (variáveis VISUAL ou EDITOR, ou a opção editor, com linha e coluna). Só o descrevo: não o executei, porque abriria uma janela no teu computador.
@@ -184,9 +214,24 @@ Tudo em 08-tempo-e-streams.ts.
 - Bun.ArrayBufferSink é um escritor incremental para construir bytes de tamanho desconhecido: com start({ asUint8Array: true }), write de texto e de bytes, e end() devolveu «olá loja».
 - Bun.indexOfLine(bytes, desde) devolve a posição do próximo fim de linha (-1 se não houver): em «linha 1», «linha 2» e «linha 3» deu 7, depois 16 (o carriage return fica antes) e -1.
 
+## Promise.allKeyed e structuredClone
+
+Novo na 1.5.0 (proposta Stage 3 do JavaScript): Promise.allKeyed recebe um objeto de promessas e devolve um objeto com os resultados pelo nome, por isso já não tens de manter a mesma ordem entre o array de promessas e as variáveis (14-allkeyed-e-clone.ts).
+
+    const { info, unidades, etag } = await Promise.allKeyed({
+        info: produto(3),            // 20 ms
+        unidades: stock(3),          // 30 ms
+        etag: hashDe("produto 3"),
+    });
+    // Atlas Mundial 10 38d6598882bff823 (30 ms: em paralelo)
+
+Como o Promise.all, uma rejeição rejeita tudo. O Promise.allSettledKeyed, da mesma proposta, devolve o estado de cada uma: { ok: { status: "fulfilled", ... }, falha: { status: "rejected", reason } }.
+
+O structuredClone faz uma cópia profunda que mantém Date, Map e referências circulares (executei os três). Na 1.5.0 foi reescrito e as notas da versão medem até 18 vezes mais rapidez num objeto aninhado; aqui 100000 clones de um objeto pequeno com um array e um objeto lá dentro demoraram 22 ms. Para copiar o estado de uma encomenda antes de a alterar, já não precisas do lodash.cloneDeep.
+
 ## YAML, TOML e Markdown
 
-Tudo em 09-formatos.ts. Bun.YAML e Bun.TOML têm parse e stringify na 1.4.0 (os dois existem, confirmei os nomes e executei); há também Bun.JSON5, Bun.JSONL e Bun.JSONC.
+Tudo em 09-formatos.ts. Bun.YAML e Bun.TOML têm parse e stringify (os dois existem, confirmei os nomes e executei na 1.4.0 e na 1.5.0); há também Bun.JSON5, Bun.JSONL, Bun.JSONC e Bun.XML (existe na 1.5.0; não o explorei).
 
     const cfg = Bun.YAML.parse(textoYaml);   // textoYaml: as chaves loja, nome, iva e fecho (com ~) em várias linhas
     // {"loja":{"nome":"Loja do Estudo","iva":0.23,"fecho":null}}
@@ -194,7 +239,7 @@ Tudo em 09-formatos.ts. Bun.YAML e Bun.TOML têm parse e stringify na 1.4.0 (os 
     Bun.TOML.parse(textoToml);   // textoToml: nome = "Loja" e uma secção [servidor] com porta = 35070
     Bun.TOML.stringify({ nome: "Loja", servidor: { porta: 35070 } });   // 'nome = "Loja"' e a secção [servidor]
 
-Sem o terceiro argumento, o YAML.stringify devolve uma só linha em estilo de fluxo, como [{id: 1,nome: Ana}]. Com indentação, deixou um espaço no fim de linhas como loja:. Erros de sintaxe dão SyntaxError (YAML Parse error: Unexpected token e TOML Parse error: Missing value after '=').
+Sem o terceiro argumento, o YAML.stringify devolve uma só linha em estilo de fluxo, como [{id: 1,nome: Ana}]. Com indentação, na 1.5.0 as linhas como loja: já não terminam com um espaço (na 1.4.0 terminavam). Erros de sintaxe dão SyntaxError (YAML Parse error: Unexpected token e TOML Parse error: Missing value after '=').
 
 Bun.markdown tem html (texto), ansi (para terminal), render (com callbacks) e react (elementos JSX).
 
@@ -205,16 +250,16 @@ Bun.markdown tem html (texto), ansi (para terminal), render (com callbacks) e re
 
 ## Exemplos na loja
 
-Palavras-passe dos clientes (10-loja-passwords.ts). Guarda-se só o hash; no login faz-se sempre um verify, mesmo quando o email não existe (contra um hash falso), para não revelar que emails estão registados. Medi 39 ms com email existente e 37 ms com email inexistente. Um hash antigo em bcrypt é migrado para argon2id no primeiro login bem-sucedido, reconhecendo-o pelo prefixo do hash. Uma palavra-passe curta é recusada antes do hash.
+Palavras-passe dos clientes (10-loja-passwords.ts). Guarda-se só o hash; no login faz-se sempre um verify, mesmo quando o email não existe (contra um hash falso), para não revelar que emails estão registados. Medi 47 ms com email existente e 45 ms com email inexistente. Um hash antigo em bcrypt é migrado para argon2id no primeiro login bem-sucedido, reconhecendo-o pelo prefixo do hash. Uma palavra-passe curta é recusada antes do hash.
 
     registo recusado: palavra-passe demasiado curta (mínimo 10 caracteres)
     o que fica guardado: $argon2id$v=19$m=19456,t=2,p=1$kGWcnMaoy...
     ana, certa: Ana Ribeiro | errada: null | email inexistente: null
     hugo migrado para: argon2id
 
-Token simples com HMAC (11-token-hmac.ts): o token é o payload em base64url, um ponto e a assinatura HMAC-SHA256 desse payload. Usei crypto.subtle.sign e crypto.subtle.verify (a verificação é em tempo constante) e Uint8Array.toBase64 e fromBase64 com alphabet base64url (nativos na 1.4.0: executei).
+Token simples com HMAC (11-token-hmac.ts): o token é o payload em base64url, um ponto e a assinatura HMAC-SHA256 desse payload. Usei crypto.subtle.sign e crypto.subtle.verify (a verificação é em tempo constante) e Uint8Array.toBase64 e fromBase64 com alphabet base64url (nativos: executei na 1.4.0 e na 1.5.0).
 
-    token: eyJzdWIiOjEsImV4cCI6MTc5NTM2ODU4NzUyNn0.zSoTsLA3fr-ETUEDTdUSmta2asVuRv0mNRI4z6WK2B8
+    token: eyJzdWIiOjEsImV4cCI6MTc5ODQ2MjQyMjc1OH0.mA3Wep_3rQZP3tjLHjLakxhjcHhV0LaL9xyZhTQ5exw
     verificar: {"sub":1}
     payload trocado: assinatura inválida | truncado: assinatura inválida | lixo: formato inválido | expirado: expirado
 
@@ -222,14 +267,16 @@ Token simples com HMAC (11-token-hmac.ts): o token é o payload em base64url, um
 
 Comprimir um export (12-export-comprimido.ts): 24000 linhas NDJSON de linhas de encomenda (2435694 bytes). Escrevi com Bun.write o original, o gzip e o zstd, e mostrei uma versão em streaming.
 
-    export.ndjson             2435694 bytes 100.0%
-    export.ndjson.gz            76311 bytes   3.1%
-    export.ndjson.zst           36282 bytes   1.5%
-    export-stream.ndjson.gz     76311 bytes   3.1%
+    export.ndjson               2435694 bytes 100.0%
+    export.ndjson.gz             116710 bytes   4.8%
+    export.ndjson.zst             69579 bytes   2.9%
+    export-stream.ndjson.gz      116710 bytes   4.8%
 
-Os dados gerados repetem-se, por isso as taxas são otimistas: com dados reais espera menos. Li os ficheiros de volta e o conteúdo era igual ao original. A pasta temporária (est-bn07-...) é apagada no fim.
+O .zst usa o nível 6. Na 1.4.0 o mesmo export tinha dado 76311 bytes em gzip (3,1%) e 36282 em zstd (1,5%): é a mudança de codificadores descrita em «Compressão». Os dados gerados repetem-se, por isso as taxas são otimistas: com dados reais espera menos. Li os ficheiros de volta e o conteúdo era igual ao original. A pasta temporária (est-bn07-...) é apagada no fim.
 
-**ATENÇÃO (Windows, Bun 1.4.0):** Bun.write(destino, new Response(stream)) ficou pendurado nos meus testes com um ReadableStream próprio, com o file.stream() e com um pipeThrough, e o processo não terminava (usei timeout para o interromper); só funcionou com new Response(new Blob([...]).stream()) e com texto. Passar o stream diretamente a Bun.write não deu erro, mas escreveu só 23 bytes («[object ReadableStream]»). Funcionou: ler o stream e escrever com Bun.file(destino).writer() (write e end), como no exemplo, ou juntar com arrayBuffer() e escrever o resultado. Não sei se acontece noutros sistemas.
+Na 1.5.0, Bun.write(destino, new Response(stream)) e Bun.write(destino, stream) funcionam no Windows: executei os dois com um ReadableStream próprio, com o file.stream() e com um pipeThrough(new CompressionStream("gzip")), e todos escreveram o número certo de bytes. Escrever uma Response grava-a em streaming, sem a ter toda em memória. O exemplo continua a usar o Bun.file(destino).writer() (write e end), que funciona nas duas versões.
+
+**NOTA:** na 1.4.0, no Windows, Bun.write(destino, new Response(stream)) ficava pendurado com esses três streams, e passar o stream diretamente escrevia só 23 bytes («[object ReadableStream]»).
 
 ## O que substitui
 
@@ -242,6 +289,8 @@ Os dados gerados repetem-se, por isso as taxas são otimistas: com dados reais e
 | escape-html | Bun.escapeHTML | equivalente para este uso |
 | deep-equal, fast-deep-equal | Bun.deepEquals e Bun.deepMatch | |
 | pako, fflate | Bun.gzipSync, deflateSync, zstd e CompressionStream | |
+| diff (jsdiff) | Bun.diff | mesma forma dos resultados (1.5.0) |
+| lodash.clonedeep | structuredClone | padrão Web |
 | chalk | Bun.color com saída ansi | só cores, sem negrito |
 | strip-ansi, string-width | Bun.stripANSI e Bun.stringWidth | |
 | which | Bun.which | |
@@ -253,13 +302,14 @@ Os dados gerados repetem-se, por isso as taxas são otimistas: com dados reais e
 | sleep, delay | Bun.sleep | |
 | jsonwebtoken, jose | nada | continua a ser uma biblioteca (ou o token simples acima, com limites) |
 
-## Peculiaridades da 1.4.0 e do Windows
+## Peculiaridades da 1.5.0 e do Windows
 
-- Bun.write com Response de um stream de JavaScript fica pendurado (acima). Evita-o na 1.4.0.
 - Bun.which e Bun.fileURLToPath devolvem caminhos com barras invertidas e Bun.which acrescenta o .exe.
 - Bun.secrets usa o Credential Manager; o persist: "local" evita a replicação por perfis móveis.
 - O hasher HMAC deixa de servir depois do digest; o normal reinicia-se.
-- A documentação é da 1.4.5, mas tudo o que aqui está existia e funcionou na 1.4.0, incluindo sessionId no CSRF e TOML.stringify. Não executei Bun.sliceAnsi nem Bun.wrapAnsi além de um teste rápido (existem na 1.4.0); ficam para quem quiser explorar.
+- Os bytes comprimidos (gzip, deflate, zstd, Brotli) são diferentes dos da 1.4.0, e nos dados deste módulo maiores nos níveis por omissão: os hashes de ficheiros comprimidos mudam.
+- O Bun.write com uma Response de um stream, que ficava pendurado na 1.4.0 no Windows, funciona na 1.5.0.
+- Tudo o que está nesta lição foi executado na 1.5.0, incluindo sessionId no CSRF, Bun.secrets, UUID v5 e v7, Bun.password, YAML, TOML e Markdown. Bun.sliceAnsi e Bun.wrapAnsi existem (typeof dá function), mas não os explorei. A lista completa do que mudou desde a 1.4.0 está no módulo 16.
 
 ## Exercícios
 
@@ -273,6 +323,8 @@ Os dados gerados repetem-se, por isso as taxas são otimistas: com dados reais e
 - Secrets: https://bun.com/docs/runtime/secrets
 - Semver: https://bun.com/docs/runtime/semver
 - Color: https://bun.com/docs/runtime/color
+- Diff (Bun.diff): https://bun.com/docs/runtime/diff
+- Proposta Promise.allKeyed (TC39): https://github.com/tc39/proposal-await-dictionary
 - YAML: https://bun.com/docs/runtime/yaml
 - TOML: https://bun.com/docs/runtime/toml
 - Markdown: https://bun.com/docs/runtime/markdown

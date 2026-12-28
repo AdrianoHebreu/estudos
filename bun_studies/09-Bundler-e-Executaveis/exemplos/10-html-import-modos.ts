@@ -1,5 +1,6 @@
 // HTML imports: o mesmo HTML servido em modo de desenvolvimento e em modo de produção.
 // O Bun empacota o <script> e o <link> sozinho; a diferença está no que ele lhes faz.
+// Corre com bun 10-html-import-modos.ts (sem --hot): a última linha mostra o modo por omissão.
 import pagina from "./web/index.html";
 
 const produtos = [
@@ -7,7 +8,7 @@ const produtos = [
   { id: 4, nome: "Caneca de Cerâmica", preco: 6.5 },
 ];
 
-async function medir(rotulo: string, porta: number, development: boolean | { hmr: boolean; console: boolean }) {
+async function medir(rotulo: string, porta: number, development?: boolean | { hmr: boolean; console: boolean }) {
   const servidor = Bun.serve({
     port: porta,
     hostname: "127.0.0.1",
@@ -33,3 +34,4 @@ async function medir(rotulo: string, porta: number, development: boolean | { hmr
 await medir("desenvolvimento", 35090, true);
 await medir("dev sem hmr", 35091, { hmr: false, console: false });
 await medir("produção", 35092, false);
+await medir("sem a opção", 35093, undefined); // na 1.5.0, sem --hot nem --watch, é produção

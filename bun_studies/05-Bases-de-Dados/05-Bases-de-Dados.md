@@ -2,19 +2,19 @@
 
 Neste módulo ligas a API da loja a bases de dados só com o que o Bun traz: o módulo bun:sqlite (SQLite embutido, síncrono) e a API nativa Bun.sql (SQLite, PostgreSQL e MySQL com o mesmo código). No fim vês como uma rota da API documentada com OpenAPI devolve o resultado de uma consulta.
 
-Tudo foi executado com o Bun 1.4.0 no Windows 11 (Git Bash). O SQLite é o 3.53.2 que vem dentro do Bun; o PostgreSQL 17.12 e o MySQL 8.4.13 correm em Docker (imagens postgres:17 e mysql:8.4) em 127.0.0.1, portas 35051 e 35052. A documentação online descreve versões mais recentes do que a 1.4.0: onde a 1.4.0 se comporta de outra forma, digo-o (há uma tabela de diferenças no fim). Os exemplos estão em exemplos/ e leem o loja.sql do módulo 00. O servidor HTTP já foi explicado no módulo 03 e o Swagger também: aqui só uso o mínimo.
+A parte de SQLite (bun:sqlite e Bun.sql sobre SQLite) foi executada com o Bun 1.5.0 no Windows 11 (Git Bash); o SQLite é o 3.54.1 que vem dentro do Bun. A parte de PostgreSQL 17.12 e MySQL 8.4.13 (em Docker, imagens postgres:17 e mysql:8.4, em 127.0.0.1, portas 35051 e 35052) foi executada com o Bun 1.4.0 e não foi reexecutada na 1.5.0 (precisa de Docker): onde as notas da 1.5.0 ou a documentação dizem que algo mudou, digo-o, e a secção «O que mudou na 1.5» no fim junta tudo. Os exemplos estão em exemplos/ e leem o loja.sql do módulo 00. O servidor HTTP já foi explicado no módulo 03 e o Swagger também: aqui só uso o mínimo.
 
 ## O que substitui
 
 | Biblioteca npm habitual | O que o Bun já traz |
 |---|---|
-| better-sqlite3, sqlite3 | bun:sqlite (Database, Statement, transações, serialize) |
+| better-sqlite3, sqlite3 | bun:sqlite (Database, Statement, transações, serialize, funções e hooks) |
 | pg, postgres.js | Bun.sql com postgres:// (pool, transações, LISTEN/NOTIFY, COPY) |
 | mysql2, mariadb | Bun.sql com mysql:// (mariadb:// existe segundo a documentação, não o testei) |
 | Um query builder para condições dinâmicas | fragmentos de Bun.sql e sql(objeto), sem esquema nem migrações |
 | Uma camada de classes (mapeamento simples) | .as(Classe) do bun:sqlite |
 
-Não testei o LISTEN/NOTIFY, o COPY, o TLS com certificados nem o MariaDB: confirma-os na documentação. O Bun não traz migrações nem um ORM. Também não escolhe a base por ti: Bun.sql sem argumentos assume PostgreSQL em localhost (confirmei: sql.options.adapter dá postgres) e só muda se existir DATABASE_URL, por exemplo sqlite://:memory:.
+Não testei o LISTEN/NOTIFY, o COPY (na 1.5.0 funciona com web streams: query.writable() e query.readable(), segundo a documentação), o TLS com certificados nem o MariaDB: confirma-os na documentação. O Bun não traz migrações nem um ORM. Também não escolhe a base por ti: Bun.sql sem argumentos assume PostgreSQL em localhost:5432 (confirmei: sql.options.adapter dá postgres) e só muda se existir DATABASE_URL, por exemplo sqlite://:memory:. Na 1.5.0, sem servidor nessa porta, o erro já explica a causa: Failed to connect to localhost:5432 (DATABASE_URL is not set).
 
 ## Preparar o ambiente
 
@@ -49,13 +49,15 @@ Saída real do exemplo 01-sqlite-basico.ts: all devolve três objetos, get devol
 
 ### Parâmetros: posicionais e nomeados
 
-Posicionais usam ?, ?1 ou ?2. Nomeados usam $nome, :nome ou @nome, e a chave do objeto leva o prefixo.
+Posicionais usam ?, ?1 ou ?2. Nomeados usam $nome, :nome ou @nome, e a chave do objeto pode levar o prefixo ou não.
 
     const q = db.query("SELECT nome FROM clientes WHERE cidade = $cidade AND data_registo >= :desde");
     q.all({ $cidade: "Lisboa", ":desde": "2024-03-01" });   // Diogo Pires, Hugo Teixeira
-    q.all({ cidade: "Lisboa", desde: "2024-03-01" });        // []  (sem erro!)
+    q.all({ cidade: "Lisboa", desde: "2024-03-01" });        // as mesmas duas linhas
 
-**ATENÇÃO:** na 1.4.0, sem o prefixo, o parâmetro fica NULL em silêncio e a consulta devolve zero linhas. A documentação atual diz que a chave pode levar ou não o prefixo; não foi isso que executei. Se a tua instalação for mais recente, testa. Com strict: true passa-se o contrário (ver adiante): a chave sem prefixo.
+Se o objeto tiver as duas chaves ({ $m: ..., m: ... }), ganha a que tem o prefixo; com strict: true ganha a que não tem (ver adiante).
+
+**NOTA:** na 1.4.0, sem o prefixo, o parâmetro ficava NULL em silêncio e a consulta devolvia zero linhas. Se tens código antigo que dependia disso (por exemplo, um objeto com chaves a mais), revê-o (ver módulo 16).
 
 ## Transações, PRAGMAs e erros
 
@@ -105,13 +107,47 @@ Exemplo 03. Quatro coisas que convém saber:
 - Mapear linhas para uma classe com .as(Classe): as linhas ganham os métodos e getters da classe, mas o construtor e os inicializadores NÃO correm. Com produtos.query(...).as(Produto), todos[0] instanceof Produto deu true, comIva(12.90) deu 15.87, o getter semStock encontrou o Teclado Mecânico e a propriedade valorStock = -1 não existia.
 - Decimais: preco é DECIMAL(10,2) mas typeof preco é number e 1.23 vezes 29.99 dá 36.887699999999995. Para dinheiro, trabalha em cêntimos inteiros (sum de round(preco vezes 100) deu 35809).
 - Inteiros grandes: sem opções, 2^53 + 1 volta como 9007199254740992 (perdeu 1). Com new Database(":memory:", { safeIntegers: true }) volta um bigint (9007199254740993n, e também 5n para pequenos); por Statement usa .safeIntegers(true). Um bigint fora dos 64 bits lança RangeError: BigInt value ... is out of range.
-- strict: true (new Database(":memory:", { strict: true })): a chave do objeto leva o nome SEM prefixo e um parâmetro em falta lança Error: Missing parameter "mensagem". Sem strict, o mesmo erro de escrita dá {"m":null}.
+- strict: true (new Database(":memory:", { strict: true })): a chave do objeto pode ir sem prefixo (se vierem as duas, ganha a sem prefixo) e um parâmetro em falta lança Error: Missing parameter "mensagem". Sem strict, o mesmo erro de escrita dá {"m":null}.
 
 O SQLite só aceita string, TypedArray, boolean, number, bigint ou null: um Date lança TypeError: Binding expected string, TypedArray, boolean, number, bigint or null. Guarda datas com toISOString(); o booleano true ficou 1 (typeof integer) e um Uint8Array voltou como BLOB (Uint8Array).
 
-db.serialize() devolve os bytes da base (na 1.4.0 um Buffer, a documentação diz Uint8Array) e Database.deserialize(bytes) cria uma cópia independente: apagar os 10 produtos da cópia deixou o original com 10. Um ficheiro também se importa com import("file:///...", { with: { type: "sqlite" } }), que devolve um Database. No Windows, com um caminho absoluto com barras normais (C:/Users/...) falhou com Cannot find module ... from ''; funcionaram o caminho com barras invertidas e o URL file:// (pathToFileURL). O using fecha a ligação no fim do bloco.
+db.serialize() devolve os bytes da base (um Buffer, que é um Uint8Array) e Database.deserialize(bytes) cria uma cópia independente: apagar os 10 produtos da cópia deixou o original com 10. Um ficheiro também se importa com import("file:///...", { with: { type: "sqlite" } }), que devolve um Database. No Windows, na 1.5.0, funcionaram o caminho absoluto com barras normais (C:/Users/...), com barras invertidas e o URL file:// (pathToFileURL). O using fecha a ligação no fim do bloco.
 
-**NOTA:** extensões e funções: db.loadExtension("nao-existe") deu Error: Impossível localizar o módulo especificado. Não carreguei nenhuma extensão real (precisava de uma DLL SQLite, que não instalei), por isso confirma o resto na documentação. Também db.function e db.aggregate, que a documentação atual descreve, não existem na 1.4.0 (typeof dá undefined).
+**NOTA:** na 1.4.0, o caminho absoluto com barras normais falhava no Windows com Cannot find module ... from ''.
+
+**NOTA:** extensões: db.loadExtension("nao-existe") deu Error: Impossível localizar o módulo especificado. Não carreguei nenhuma extensão real (precisava de uma DLL SQLite, que não instalei), por isso confirma o resto na documentação.
+
+### Funções em JavaScript e hooks de alterações
+
+Desde a 1.4.4, o SQL pode chamar funções tuas: db.function(nome, fn) cria uma função escalar e db.aggregate(nome, { start, step, result }) cria um agregado como o sum. As assinaturas são as do better-sqlite3. O número de argumentos SQL é o número de parâmetros da função; deterministic: true promete que os mesmos argumentos dão o mesmo resultado (e deixa usar a função num índice). Exemplo 09-sqlite-funcoes-e-hooks.ts:
+
+    db.function("com_iva", { deterministic: true }, (preco: number) => Math.round(preco * 123) / 100);
+    db.query("SELECT nome, preco, com_iva(preco) AS final FROM produtos WHERE id IN (1, 6) ORDER BY id").all();
+    // [{"nome":"Romance Policial","preco":12.9,"final":15.87},{"nome":"Teclado Mecânico","preco":79,"final":97.17}]
+
+    db.aggregate("lista_nomes", {
+        start: () => [],                             // uma função: cada grupo recebe um array novo
+        step: (nomes: string[], nome: string) => { nomes.push(nome); },   // undefined mantém o acumulador
+        result: (nomes: string[]) => nomes.join(" / "),
+    });
+    db.query("SELECT categoria_id, lista_nomes(nome) AS nomes FROM produtos GROUP BY categoria_id").all();
+    // categoria 1: "Romance Policial / Livro de Receitas / Atlas Mundial", ...
+
+Um erro lançado dentro da função termina a consulta e chega a quem a correu: uma função que lança RangeError("hoje não") fez o get() lançar RangeError - hoje não. Dentro da função não podes usar a mesma ligação (a documentação diz que dá TypeError: This database connection is busy executing a query).
+
+Os hooks db.onInsert, db.onUpdate e db.onDelete são chamados por cada linha que um comando desta ligação insere, altera ou apaga, com (db, tabela, rowid). Servem para um registo de auditoria ou para invalidar uma cache:
+
+    const registo: string[] = [];
+    db.onInsert = (_db, tabela, rowid) => registo.push(`insert ${tabela} ${rowid}`);
+    db.onUpdate = (_db, tabela, rowid) => registo.push(`update ${tabela} ${rowid}`);
+    db.onDelete = (_db, tabela, rowid) => registo.push(`delete ${tabela} ${rowid}`);
+    // INSERT de 2 categorias, UPDATE dos 3 livros, DELETE de 1 categoria:
+    // ["insert categorias 4","insert categorias 5","update produtos 1","update produtos 2","update produtos 3","delete categorias 5"]
+    db.onInsert = db.onUpdate = db.onDelete = null;   // null remove o hook
+
+**ATENÇÃO:** o hook corre antes do COMMIT, por isso uma alteração que depois é desfeita com ROLLBACK já foi comunicada. Segundo a documentação, um DELETE sem WHERE numa tabela sem triggers esvazia-a de uma vez e não chama o hook por linha.
+
+Por fim, db.run com vários comandos separados por ponto e vírgula lança no primeiro que falha: os anteriores ficam feitos e os seguintes não correm. No exemplo, "INSERT 6; INSERT 1 (repetido); INSERT 7" lançou SQLITE_CONSTRAINT_PRIMARYKEY e só ficou a categoria 6. Se precisas de tudo ou nada, mete os comandos numa transação.
 
 ## Bun.sql: uma API para três bases
 
@@ -146,7 +182,9 @@ Os fragmentos são consultas parciais que se compõem. O exemplo constrói o WHE
     }
     await procurar({ maxPreco: 15 });   // 1 Romance Policial, 5 Carregador USB-C, 10 Caneca de Cerâmica
 
-As consultas são preguiçosas: só correm quando fazes await (ou .execute()). O resultado é um array com metadados: count, affectedRows, lastInsertRowid e command. Para listas em PostgreSQL existe sql.array(valores, "INT"), usado em ANY(...) (ver as diferenças abaixo).
+As consultas são preguiçosas: só correm quando fazes await (ou .execute()). O resultado é um array com metadados: count, affectedRows, lastInsertRowid e command; na 1.5.0 há ainda columns e statement (não enumeráveis, por isso o JSON.stringify não os mostra), que no PostgreSQL e no MySQL descrevem as colunas e os tipos que o servidor devolveu (no SQLite são null, segundo a documentação). Para listas em PostgreSQL, a 1.5.0 aceita um array JavaScript em ANY(...) e sql.array(valores, "INT") continua a servir quando o PostgreSQL não tem de onde tirar o tipo (ver «O mesmo código nos três motores»).
+
+Três novidades da 1.5.0 que só conheço da documentação (não reexecutadas, precisam de PostgreSQL em Docker): uma consulta em curso cancela-se com cancel() sobre o objeto devolvido por .execute() (rejeita com canceling statement due to user request); new SQL({ ..., transform: SQL.camel }) converte first_name em firstName nos resultados e o contrário nos helpers; e sql.json(valor) guarda qualquer valor como JSON.
 
 ### Transações e savepoints
 
@@ -164,7 +202,7 @@ sql.begin dá-te um cliente tx ligado à transação: faz COMMIT se o callback a
     });
     // ids >= 30: [30, 32]. Com uma chave repetida dentro de begin: ROLLBACK e a categoria 21 não existe.
 
-Um begin que falha rejeita com o erro da base (SQLITE_CONSTRAINT_PRIMARYKEY, ERR_POSTGRES_SERVER_ERROR ou ERR_MYSQL_SERVER_ERROR).
+Um begin que falha rejeita com o erro da base (SQLITE_CONSTRAINT_PRIMARYKEY, ERR_POSTGRES_SERVER_ERROR ou ERR_MYSQL_SERVER_ERROR). Segundo as notas da versão, desde a 1.4.x, se o PostgreSQL desfizer a transação no próprio COMMIT, o begin rejeita com ERR_POSTGRES_COMMIT_ROLLED_BACK em vez de parecer bem-sucedido.
 
 ## O mesmo código nos três motores
 
@@ -181,17 +219,21 @@ O exemplo 05-sql-tres-motores.ts muda só a ligação (argumento sqlite, postgre
 
 Regras: numeric e DECIMAL chegam como string para não perderem precisão; bigint (e o resultado de count e sum em PostgreSQL) chega como string; no MySQL um BIGINT dentro dos 32 bits chega como número. Com new SQL({ ..., bigint: true }) os bigint passam a BigInt (em PostgreSQL até a contagem de linhas: 3n; no MySQL só os grandes). As datas DATE de PostgreSQL e MySQL vêm como Date à meia-noite UTC. A API devolve o que o motor diz, por isso converte à saída (Number para preços, cêntimos inteiros para dinheiro).
 
-| Escrita (INSERT e UPDATE de uma linha) | SQLite | PostgreSQL | MySQL |
+A tabela de cima vem da 1.4.0 (as notas da 1.5.0 não mudam estes tipos). A de baixo mistura versões: a coluna do SQLite foi executada na 1.5.0, as outras duas na 1.4.0.
+
+| Escrita (INSERT e UPDATE de uma linha) | SQLite (1.5.0) | PostgreSQL (1.4.0) | MySQL (1.4.0) |
 |---|---|---|---|
 | count | 1 | 1 | 0 |
-| affectedRows | null | null | 1 |
+| affectedRows | 1 | null | 1 |
 | lastInsertRowid | 4 | null | 0 |
 | command | INSERT | INSERT | null |
 | RETURNING | funciona | funciona | erro 1064 (o MySQL 8.4 não tem) |
 
-**ATENÇÃO:** na 1.4.0 as linhas escritas não aparecem no mesmo campo: usa affectedRows ?? count. A documentação atual promete affectedRows como número em todos; não foi o que vi no SQLite nem no PostgreSQL.
+Na 1.5.0 affectedRows é sempre um número com as linhas escritas (0 num comando que não escreve) e count dá as linhas escritas quando o comando não devolve linhas. No SQLite confirmei 1 no INSERT e no UPDATE; no PostgreSQL e no MySQL é o que dizem as notas da versão e a documentação (não reexecutado na 1.5.0, precisa de Docker). Usa result.affectedRows.
 
-Outras diferenças que executei: uma data como objeto Date num parâmetro (new Date("2024-06-01T00:00:00Z") comparado com a coluna DATE) funciona no MySQL, dá TypeError no SQLite (usa toISOString()) e no PostgreSQL falha com o erro 22007 invalid input syntax for type date: "Sat Jun 01 2024 01:00:00 GMT+0100 (...)". Passa a data como texto ISO. A sql.array([1, 2]) sem tipo falhou no PostgreSQL com operator does not exist: integer = json, e um array JavaScript simples em ANY(...) deu insufficient data left in message; com sql.array([1, 2], "INT") funciona. No SQLite e no MySQL dá Error: SQLite doesn't support arrays (idem MySQL).
+**NOTA:** na 1.4.0 affectedRows vinha null no SQLite e no PostgreSQL e o count era 0 no MySQL, por isso o código antigo usava affectedRows ?? count. Continua a funcionar.
+
+Outras diferenças, executadas na 1.4.0: uma data como objeto Date num parâmetro (new Date("2024-06-01T00:00:00Z") comparado com a coluna DATE) funcionava no MySQL e no PostgreSQL falhava com o erro 22007 invalid input syntax for type date: "Sat Jun 01 2024 01:00:00 GMT+0100 (...)"; a sql.array([1, 2]) sem tipo falhava no PostgreSQL com operator does not exist: integer = json, e um array JavaScript simples em ANY(...) dava insufficient data left in message; com sql.array([1, 2], "INT") funcionava. Segundo as notas da 1.5.0 e a documentação (não reexecutado, precisa de Docker), o PostgreSQL passa a receber um Date numa coluna date como texto ISO, um array JavaScript simples funciona em ANY(${[1, 2, 3]}) e sql.array sem tipo deixa de ser convertido para JSON[] (o PostgreSQL deduz o tipo da coluna comparada; passa o tipo quando não há contexto, como em SELECT ${sql.array([1, 2, 3], "INT")}). No SQLite, executado na 1.5.0, o Date continua a dar TypeError (usa toISOString()) e sql.array dá Error: SQLite doesn't support arrays.
 
 ## Erros reais
 
@@ -205,7 +247,7 @@ Todos os erros de Bun.sql são SQLError, e a subclasse diz o motor: SQL.SQLiteEr
 | Chave estrangeira | só com o PRAGMA ligado: 787 | 23503, violates foreign key constraint "produtos_categoria_id_fkey" | 1452, Cannot add or update a child row ... |
 | Sintaxe (SELEC 1) | SQLITE_ERROR, near "SELEC" | ERR_POSTGRES_SYNTAX_ERROR 42601 | ERR_MYSQL_SYNTAX_ERROR 1064 |
 
-Ligações falhadas, medidas com o contentor ligado: porta fechada dá ERR_POSTGRES_CONNECTION_REFUSED (ou ERR_MYSQL_CONNECTION_REFUSED), Failed to connect, em menos de 25 ms; palavra-passe errada dá ERR_POSTGRES_SERVER_ERROR 28P01 (password authentication failed for user "postgres") ou ERR_MYSQL_SERVER_ERROR 1045 (Access denied for user ...); uma base inexistente dá 3D000 (database "nao_existe" does not exist).
+Ligações falhadas: uma porta fechada dá ERR_POSTGRES_CONNECTION_REFUSED (ou ERR_MYSQL_CONNECTION_REFUSED) em menos de 25 ms, e na 1.5.0 a mensagem traz o endereço: Failed to connect to 127.0.0.1:4250 (executado sem servidor, numa porta livre; na 1.4.0 dizia só Failed to connect). Medido na 1.4.0 com o contentor ligado: palavra-passe errada dá ERR_POSTGRES_SERVER_ERROR 28P01 (password authentication failed for user "postgres") ou ERR_MYSQL_SERVER_ERROR 1045 (Access denied for user ...); uma base inexistente dá 3D000 (database "nao_existe" does not exist).
 
 ## sql.unsafe e o perigo de injeção
 
@@ -215,13 +257,13 @@ sql.unsafe corre texto SQL tal como o escreveste. Com texto colado, a entrada de
     await sql.unsafe(`SELECT id, nome FROM clientes WHERE nome = '${entrada}'`);   // 8 linhas (devia ser 0)
     await sql`SELECT id, nome FROM clientes WHERE nome = ${entrada}`;                // 0 linhas
 
-Pior: sem parâmetros, sql.unsafe aceita vários comandos. A entrada x'; DROP TABLE linhas_encomenda; -- apagou a tabela nos três (depois: no such table: linhas_encomenda; relation ... does not exist; Table 'loja.linhas_encomenda' doesn't exist). Com parâmetros e dois comandos o resultado depende do motor: o PostgreSQL recusa (cannot insert multiple commands into a prepared statement), o MySQL recusa (erro de sintaxe 1064) e o SQLite correu os dois. Não confies nisto como proteção: no SQLite 1.4.0 também vi que, quando o primeiro comando devolve linhas, os seguintes não correm, o que depende da forma do SQL.
+Pior: sem parâmetros, sql.unsafe aceita vários comandos. A entrada x'; DROP TABLE linhas_encomenda; -- apagou a tabela nos três (depois: no such table: linhas_encomenda; relation ... does not exist; Table 'loja.linhas_encomenda' doesn't exist). Com parâmetros e dois comandos o resultado depende do motor: o PostgreSQL recusa (cannot insert multiple commands into a prepared statement), o MySQL recusa (erro de sintaxe 1064) e o SQLite correu os dois (confirmado na 1.5.0). Não confies nisto como proteção: no SQLite, na 1.5.0, um SELECT seguido de DROP TABLE correu os dois e só devolveu as linhas do SELECT, por isso a tabela desaparece sem aviso.
 
 **ATENÇÃO:** identificadores (tabela, coluna, ORDER BY) não são parâmetros. sql("nome") põe o nome entre aspas e evita a injeção, mas não limita a que coluna ou tabela chegas: valida contra uma lista (new Set(["id", "nome", "preco", "stock"])) antes de o usar. No exemplo, ordenar por texto livre devolve coluna não permitida.
 
 ## Pool e limites
 
-O PostgreSQL e o MySQL usam um pool de ligações (max: 10 por omissão), aberto só na primeira consulta. As opções são max, idleTimeout, maxLifetime e connectionTimeout (em segundos). Medição com max: 2 e cinco consultas em paralelo com pg_sleep(0.3): abriram-se duas ligações (onconnect correu duas vezes), houve dois PIDs diferentes no servidor e a espera total foi 919 ms (cerca de três rondas de 0,3 s). Com sql.begin a transação reserva uma ligação; sql.close() espera pelas consultas e fecha tudo. O SQLite não tem pool: cada SQL é uma única ligação. Dois limites que a documentação indica: 65535 parâmetros por consulta no PostgreSQL e 1024 (PostgreSQL) ou 256 (MySQL) statements preparados por ligação.
+O PostgreSQL e o MySQL usam um pool de ligações (max: 10 por omissão), aberto só na primeira consulta. As opções são max, idleTimeout, maxLifetime e connectionTimeout (em segundos). Medição com max: 2 e cinco consultas em paralelo com pg_sleep(0.3): abriram-se duas ligações (onconnect correu duas vezes), houve dois PIDs diferentes no servidor e a espera total foi 919 ms (cerca de três rondas de 0,3 s). Com sql.begin a transação reserva uma ligação; sql.close() espera pelas consultas e fecha tudo. Na 1.5.0, o bun --hot reaproveita as ligações em vez de abrir novas a cada gravação do ficheiro (notas da versão). O SQLite não tem pool: cada SQL é uma única ligação. Dois limites que a documentação indica: 65535 parâmetros por consulta no PostgreSQL e 1024 (PostgreSQL) ou 256 (MySQL) statements preparados por ligação.
 
 ## bun:sqlite ou Bun.sql?
 
@@ -230,12 +272,12 @@ O PostgreSQL e o MySQL usam um pool de ligações (max: 10 por omissão), aberto
 | Motores | só SQLite | SQLite, PostgreSQL, MySQL e MariaDB |
 | Execução | síncrona | assíncrona (promessas) |
 | Sem linhas | get devolve null | array vazio |
-| Escrita | run devolve changes | count e affectedRows (ver acima) |
+| Escrita | run devolve changes | affectedRows (número na 1.5.0) |
 | Transação | db.transaction (função síncrona) | sql.begin (async) e savepoints |
 | Erros | SQLiteError, não é instância de SQL.SQLiteError | SQL.SQLiteError, PostgresError, MySQLError |
-| Extras do SQLite | serialize, .as, strict, safeIntegers, WAL | só opções básicas |
+| Extras do SQLite | serialize, .as, strict, safeIntegers, WAL, function, aggregate, hooks | só opções básicas |
 
-Medi 20000 leituras por chave primária em memória (exemplo 08, duas execuções): bun:sqlite 20 ms e 39 ms; Bun.sql sobre SQLite 307 ms e 343 ms, entre 9 e 16 vezes mais. É uma medição indicativa de uma máquina, não um benchmark rigoroso. Regra prática: SQLite local e simples, usa bun:sqlite; código que pode trocar de motor, usa Bun.sql.
+Medi 20000 leituras por chave primária em memória (exemplo 08, três execuções na 1.5.0): bun:sqlite entre 15 e 18 ms; Bun.sql sobre SQLite entre 171 e 208 ms, entre 10 e 12 vezes mais. Na 1.4.0 tinham dado 20 a 39 ms e 307 a 343 ms. É uma medição indicativa de uma máquina, não um benchmark rigoroso. Regra prática: SQLite local e simples, usa bun:sqlite; código que pode trocar de motor, usa Bun.sql.
 
 ## Ligar à API documentada
 
@@ -248,19 +290,25 @@ No módulo 03 a API da loja tem uma tabela de rotas que gera o Bun.serve e o Ope
 
 O esquema apanhou um problema real: sem conversão, o SQLite cumpre type: number, mas o PostgreSQL e o MySQL devolvem preco como string e a verificação dá 3 erros (preco: devia ser número, veio string "49.90"). A rota converte à saída com Number(preco) e passa a ter 0 erros nos três. O validador completo, os testes do contrato e o Swagger UI estão no módulo 03; aqui o esquema é conferido com uma função de cerca de dez linhas que só trata type e required.
 
-## Diferenças entre a 1.4.0 e a documentação atual
+## O que mudou na 1.5
 
-| Tema | Documentação | O que executei na 1.4.0 |
-|---|---|---|
-| bun:sqlite, chave sem prefixo | funciona | NULL em silêncio (sem strict); com strict só sem prefixo |
-| sql.unsafe com parâmetros nomeados | com ou sem prefixo | só com prefixo: {id: 3} devolveu zero linhas, {":id": 3} funcionou |
-| serialize() | Uint8Array | Buffer |
-| db.function e db.aggregate | existem | não existem (undefined) |
-| affectedRows | número | null no SQLite e no PostgreSQL; count 0 no MySQL |
-| sql.array sem tipo, array simples, Date em DATE (PostgreSQL) | funcionam | erro (ver acima) |
-| MySQL 8.4 em TCP | allowPublicKeyRetrieval ou TLS | confirmado; na URL não funciona |
+| Tema | Bun 1.4.0 | Bun 1.5.0 | Como o sei |
+|---|---|---|---|
+| bun:sqlite e sql.unsafe, chave sem prefixo | NULL em silêncio | funciona ({ id: 3 } e { ":id": 3 } dão o mesmo) | executado |
+| db.function, db.aggregate, onInsert, onUpdate, onDelete | não existiam | existem (desde a 1.4.4) | executado |
+| db.run com vários comandos | outro comportamento (as notas listam a mudança como incompatível) | lança no primeiro que falha | executado |
+| import com type sqlite e C:/... no Windows | falhava | funciona | executado |
+| SQLite embutido | 3.53.2 | 3.54.1 (não deixa criar, renomear nem apagar uma coluna chamada rowid) | executado; a restrição vem das notas |
+| affectedRows | null no SQLite e no PostgreSQL | número em todos | SQLite executado; resto pela documentação |
+| Erro de ligação recusada | Failed to connect | Failed to connect to endereço:porta | executado (porta livre) |
+| Arrays JavaScript, sql.array sem tipo e Date em date (PostgreSQL) | erro | funcionam | documentação |
+| cancel(), COPY com streams, SQL.camel, sql.json, result.columns | não existiam | existem | documentação |
+| serialize() | Buffer | Buffer (a documentação diz Uint8Array) | executado |
+| MySQL 8.4 em TCP | allowPublicKeyRetrieval ou TLS | igual, segundo a documentação | 1.4.0 executado |
 
-**NOTA:** Windows: o único problema que me afetou foi o import com type sqlite e caminho absoluto com barras normais. Não usei Bun.$ nem a opção cwd neste módulo. O auto-install não foi problema: os exemplos só importam bun, bun:sqlite e módulos node:.
+A lista completa de alterações incompatíveis está no módulo 16.
+
+**NOTA:** Windows: na 1.4.0 o único problema que me afetou foi o import com type sqlite e caminho absoluto com barras normais, que a 1.5.0 já resolve. Não usei Bun.$ nem a opção cwd neste módulo. O auto-install não foi problema: os exemplos só importam bun, bun:sqlite e módulos node:.
 
 ## Exercícios
 

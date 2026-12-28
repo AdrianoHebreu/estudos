@@ -53,7 +53,7 @@ console.log("wc sem PATH:", semPath.exitCode, semPath.stderr.toString().trim());
 console.log("--- 7. executar o próprio bun");
 console.log((await $`bun --version`.text()).trim());
 
-console.log("--- 8. acentos no texto literal (Windows, Bun 1.4.0)");
+console.log("--- 8. acentos no texto literal (no Windows com o Bun 1.4.0 o literal saía estragado)");
 console.log("literal   :", (await $`echo olá`.text()).trim());
 console.log("interpolado:", (await $`echo ${"olá"}`.text()).trim());
 

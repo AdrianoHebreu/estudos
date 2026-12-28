@@ -7,6 +7,8 @@ const server = Bun.serve({
   routes: {
     // uma BunFile como valor da rota: o Bun trata de tudo
     "/estilo.css": Bun.file(`${pasta}/estilo.css`),
+    // Bun 1.5.0: uma BunFile que não existe numa Response dá 404 (no 1.4.0 dava 500)
+    "/falta": () => new Response(Bun.file(`${pasta}/nao-existe.txt`)),
   },
   async fetch(req) {
     const caminho = new URL(req.url).pathname;
@@ -33,6 +35,19 @@ for (const range of ["bytes=0-4", "bytes=10-", "bytes=-3"]) {
 }
 const r = await fetch(b + "/estilo.css", { headers: { Range: "bytes=0-3" } });
 console.log("rota estática + Range:", r.status, r.headers.get("accept-ranges"), r.headers.get("content-range"), JSON.stringify(await r.text()));
+
+// If-Range (Bun 1.5.0): só devolve o pedaço se o ficheiro não mudou desde a data indicada
+const data = r.headers.get("last-modified")!;
+for (const [nome, valor] of [["data certa", data], ["data antiga", "Thu, 01 Jan 2026 00:00:00 GMT"]]) {
+  const ri = await fetch(b + "/estilo.css", { headers: { Range: "bytes=0-3", "If-Range": valor } });
+  console.log(`If-Range ${nome}:`.padEnd(23), ri.status, ri.headers.get("content-range"), JSON.stringify((await ri.text()).slice(0, 10)));
+}
+
+// Ficheiro em falta sem verificar com exists(): o Bun responde 404 sozinho
+for (const metodo of ["GET", "HEAD"]) {
+  const rf = await fetch(b + "/falta", { method: metodo });
+  console.log(`${metodo} /falta:`, rf.status, JSON.stringify(await rf.text()));
+}
 
 // slice() cria uma BunFile parcial: serve para controlares tu o intervalo
 const parte = Bun.file(`${pasta}/alfabeto.txt`).slice(5, 10);

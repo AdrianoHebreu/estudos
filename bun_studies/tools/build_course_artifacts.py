@@ -379,6 +379,7 @@ def module_title_from_folder(folder: str) -> str:
         "13-Exercicios-Praticos": "Exercícios Práticos",
         "14-Cheat-Sheet": "Consulta Rápida",
         "15-Gabarito": "Gabarito",
+        "16-Novidades-do-Bun-1-5": "Novidades do Bun 1.5",
     }
     return names.get(folder, folder.replace("-", " "))
 

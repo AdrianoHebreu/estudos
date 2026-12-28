@@ -26,7 +26,7 @@ console.log("TOML.parse    :", JSON.stringify(t));
 try { console.log("TOML.stringify:\n" + (Bun.TOML as any).stringify(t)); } catch (e: any) { console.log("TOML.stringify:", e.name, "-", e.message); }
 try { Bun.TOML.parse("a = "); } catch (e: any) { console.log("TOML inválido :", e.name, "-", e.message.split("\n")[0]); }
 
-// Outros formatos que o Bun 1.4.0 também traz (só confirmados com typeof)
+// Outros formatos que o Bun também traz (1.4.0 e 1.5.0) (só confirmados com typeof)
 console.log("JSON5/JSONL/JSONC:", typeof Bun.JSON5.parse, typeof Bun.JSONL.parse, typeof (Bun as any).JSONC.parse);
 
 console.log("--- Bun.markdown ---");

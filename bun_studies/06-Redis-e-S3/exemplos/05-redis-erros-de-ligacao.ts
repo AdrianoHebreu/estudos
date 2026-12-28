@@ -13,6 +13,7 @@ async function tenta(rotulo: string, url: string, opcoes: ConstructorParameters<
   } catch (e: any) {
     console.log(`${rotulo} -> ${e.name} ${e.code}`);
     console.log(`    ${e.message}  (${(performance.now() - t).toFixed(0)} ms)`);
+    if (e.cause) console.log(`    causa: ${e.cause.message}`); // na 1.5.0: connect ECONNREFUSED ... (na 1.4.0 vinha undefined)
   } finally {
     c.close();
   }

@@ -48,12 +48,14 @@ A pasta do projeto **não pode ter node_modules**. Se precisares de instalar alg
 - Pelo menos 15 testes com `bun test`: lógica de cálculo, validação, repositório em memória, e a API com um servidor numa porta própria.
 - Um teste a falhar de propósito, comentado, a mostrar o que o teste apanha.
 - Cobertura medida com `--coverage` e o resultado registado.
+- Na 1.5.0, os `.resolves`, `.rejects` e o `toThrow()` de uma função assíncrona devolvem uma promessa: escreve `await expect(...)`. Sem o await, o teste ainda falha se a asserção falhar, mas o código seguinte corre antes de ela terminar (testado; ver módulo 16).
 
 ### 6. Entrega (módulo 09)
 
 - Um executável único com `bun build --compile`, a funcionar sem o código-fonte e sem o Bun instalado na pasta.
 - A página de documentação e a base de dados inicial dentro do executável (ou carregadas no arranque).
-- O tamanho do executável medido e registado.
+- O tamanho do executável medido e registado. Na 1.5.0, um executável sem opções fica com cerca de 162,6 MB no Windows (o `bun.exe` tem 162 563 160 bytes); com `--trim` ficou em cerca de 94 MB (módulo 09).
+- Desde a 1.5.0, o `bun build` e o `Bun.serve` arrancam em modo de produção por omissão (sem `--hot` nem `--watch`): confirma no README o modo em que o executável serve a página de documentação.
 
 ### 7. Extra à escolha
 
@@ -77,7 +79,7 @@ Escolhe um: cache com Redis (módulo 06), relatório guardado em S3 com URL pré
 | 2 | As rotas de leitura e a documentação OpenAPI |
 | 3 | A criação de encomendas com transação e validação |
 | 4 | Autenticação e tratamento de erros |
-| 5 | Mais testes e a cobertura |
+| 5 | Mais testes e a cobertura (e, se quiseres, `bun check` e `bun lint` para os tipos e o estilo, módulo 16) |
 | 6 | O executável único e a prova de que funciona sozinho |
 
 **DICA:** escreve primeiro a tabela de rotas e os testes. Com a tabela pronta, o servidor e o OpenAPI saem dela, e os testes dizem-te logo quando alguma coisa se estraga.
@@ -108,13 +110,14 @@ Somando 9 critérios de 0 a 3, o máximo é 27. Até 13 há lacunas importantes;
 | `PRAGMA foreign_keys` desligado | Liga-o ao abrir a base de dados |
 | Concatenar texto em SQL | Usa sempre parâmetros |
 | Escrever a documentação à mão, separada das rotas | Gera o OpenAPI a partir da tabela de rotas |
-| Esquecer que o Bun 1.4.0 e a documentação 1.4.5 diferem | Confirma por execução e regista a versão |
+| Esquecer que o comportamento muda entre versões do Bun | Confirma por execução, regista a versão e lê o módulo 16 antes de mudar |
+| `expect(...).resolves` sem await | Escreve `await expect(...)` nos testes assíncronos |
 | Testes que dependem da ordem ou de portas fixas | Usa uma base em memória e uma porta própria |
 
 ## Depende do ambiente
 
 - **Windows:** o curso foi testado no Windows 11. O comportamento de caminhos e de alguns utilitários (`Bun.$`, `Bun.write`) pode diferir de Linux e macOS.
-- **Versão do Bun:** o curso usa o Bun 1.4.0, e a documentação oficial já descreve a 1.4.5. Algumas opções documentadas podem não existir na tua versão.
+- **Versão do Bun:** o curso usa o Bun 1.5.0. Algumas opções documentadas podem não existir numa versão mais antiga; o módulo 16 lista o que mudou da 1.4 para a 1.5.
 - **Produção real:** este projeto é de estudo. Num ambiente real há ainda TLS, registo de eventos, limites de pedidos, cópias de segurança e um processo de entrega.
 
 ## Exercícios

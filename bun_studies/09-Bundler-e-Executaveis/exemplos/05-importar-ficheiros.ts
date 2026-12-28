@@ -4,6 +4,7 @@ import aviso from "./ativos/aviso.txt" with { type: "text" };
 import logo from "./ativos/logo.svg" with { type: "file" };
 import config from "./ativos/loja.toml" with { type: "toml" };
 import produtos from "./ativos/produtos.json" with { type: "json" };
+import csvBytes from "./ativos/produtos.csv" with { type: "bytes" }; // novo na 1.5.0: os bytes, embutidos
 import { basename } from "node:path";
 
 console.log("text :", JSON.stringify(aviso));
@@ -19,3 +20,6 @@ console.log("       tamanho", f.size, "| tipo", f.type, "| começa por:", new Te
 // o mesmo ficheiro pode ser servido diretamente
 const resposta = new Response(Bun.file(logo));
 console.log("       Response:", resposta.headers.get("content-type"), (await resposta.arrayBuffer()).byteLength, "bytes");
+
+// type bytes: o conteúdo como Uint8Array, sem passar por Bun.file
+console.log("bytes:", csvBytes.constructor.name, csvBytes.length, "bytes de produtos.csv");

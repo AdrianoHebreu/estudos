@@ -29,12 +29,12 @@ console.log("Response    ->", f, "bytes");
 
 // Copiar: o segundo argumento pode ser outro BunFile
 const g = await Bun.write(pasta + "/copia.sql", Bun.file(LOJA));
-console.log("BunFile     ->", g, "(devolve 0 neste Windows; no disco:", Bun.file(pasta + "/copia.sql").size, "bytes)");
+console.log("BunFile     ->", g, "bytes | no disco:", Bun.file(pasta + "/copia.sql").size, "bytes");
 
-// Cuidado: copiar um slice() de um BunFile copiou o ficheiro todo (Windows, Bun 1.4.0)
-await Bun.write(pasta + "/parte-errada.sql", Bun.file(LOJA).slice(0, 10));
-console.log("slice(0, 10) copiado:", Bun.file(pasta + "/parte-errada.sql").size, "bytes (esperavas 10)");
-// Solução: lê o pedaço para memória e escreve esse
+// Copiar um slice() de um BunFile copia só esse intervalo (no Windows com o Bun 1.4.0 copiava o ficheiro todo)
+await Bun.write(pasta + "/parte-slice.sql", Bun.file(LOJA).slice(0, 10));
+console.log("slice(0, 10) copiado:", Bun.file(pasta + "/parte-slice.sql").size, "bytes (esperavas 10)");
+// Alternativa: lê o pedaço para memória e escreve esse
 await Bun.write(pasta + "/parte.sql", await Bun.file(LOJA).slice(0, 10).arrayBuffer());
 console.log("via arrayBuffer:", Bun.file(pasta + "/parte.sql").size, "bytes");
 

@@ -64,4 +64,9 @@ try {
   console.log("GET com corpo ->", (e as Error).name + ":", (e as Error).message);
 }
 
+// 9. Bun 1.5.0: o fetch envia o método tal como o pediste (no 1.4.0, um método desconhecido saía como GET).
+// O Bun.serve responde 501 a um método que não conhece.
+const lista = await fetch(`${base}/api/produtos`, { method: "LIST" });
+console.log("método LIST ->", lista.status, lista.statusText);
+
 await server.stop();

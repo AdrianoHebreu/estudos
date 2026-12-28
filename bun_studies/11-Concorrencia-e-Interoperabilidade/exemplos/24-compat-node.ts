@@ -80,11 +80,28 @@ const testes: Teste[] = [
   ["http2", async () => typeof (await import("node:http2")).createServer],
   ["https", async () => typeof (await import("node:https")).request],
   ["tls", async () => typeof (await import("node:tls")).connect],
-  ["dgram", async () => typeof (await import("node:dgram")).createSocket],
+  ["dgram", async () => {
+    const dgram = await import("node:dgram");
+    const s = dgram.createSocket("udp4");
+    await new Promise<void>((ok) => s.bind(0, "127.0.0.1", ok)); // porta 0: o sistema escolhe uma livre
+    const recebido = new Promise<string>((ok) => s.once("message", (m) => ok(m.toString())));
+    const c = dgram.createSocket("udp4");
+    c.send("olá udp", s.address().port, "127.0.0.1");
+    const txt = await recebido;
+    s.close();
+    c.close();
+    return txt;
+  }],
   ["inspector", async () => typeof (await import("node:inspector")).Session],
   ["v8", async () => { const v8 = await import("node:v8"); return typeof v8.getHeapStatistics().total_heap_size; }],
-  ["diagnostics_channel", async () => typeof (await import("node:diagnostics_channel")).channel],
-  ["sqlite", async () => { const m: any = await import("node:sqlite"); return typeof m.DatabaseSync; }],
+  ["diagnostics_channel", async () => {
+    const dc = await import("node:diagnostics_channel");
+    let visto = "";
+    dc.subscribe("loja:encomenda", (m: any) => (visto = "recebeu a encomenda " + m.id));
+    dc.channel("loja:encomenda").publish({ id: 7 });
+    return visto;
+  }],
+  ["sqlite", async () => { const m: any = await import("node:sqlite"); return new m.DatabaseSync(":memory:").prepare("SELECT 6 * 7 AS r").get().r; }],
   ["test", async () => typeof (await import("node:test")).test],
   ["cluster", async () => typeof (await import("node:cluster")).default.fork],
 ];

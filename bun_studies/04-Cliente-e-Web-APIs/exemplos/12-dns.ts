@@ -24,4 +24,8 @@ await Bun.sleep(50);
 console.log("depois de prefetch:", dns.getCacheStats());
 for (let i = 0; i < 3; i++) await fetch(`${server.url.origin}/api/produtos/1`);
 console.log("depois de 3 fetch:", dns.getCacheStats());
+
+// Bun 1.5.0: qualquer nome terminado em .localhost vai para o próprio computador, sem DNS
+const sub = await fetch(`http://loja.localhost:${server.port}/api/produtos/7`);
+console.log("loja.localhost ->", sub.status, (await sub.json()).nome);
 await server.stop(true);

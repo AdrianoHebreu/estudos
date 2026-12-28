@@ -22,7 +22,8 @@ console.log("close:", fechado.code, JSON.stringify(fechado.reason), "| wasClean:
 // 2. Erro de ligação: porta onde ninguém escuta
 const mau = new WebSocket("ws://localhost:35049/ws");
 await new Promise<void>(res => {
-  mau.addEventListener("error", ev => console.log("error:", ev.constructor.name, "| type:", ev.type));
+  // Bun 1.5.0: ev.error.code diz porque falhou (ECONNREFUSED, ENOTFOUND...)
+  mau.addEventListener("error", ev => console.log("error:", ev.constructor.name, "| type:", ev.type, "| code:", (ev as ErrorEvent).error?.code));
   mau.addEventListener("close", ev => { console.log("close após erro:", ev.code); res(); });
 });
 
@@ -63,7 +64,11 @@ await Bun.sleep(50);
 const ws4 = new WebSocket(url, { headers: { "X-Cliente": "estudo" } });
 await new Promise(res => ws4.addEventListener("open", res));
 console.log("ping/pong/terminate:", typeof ws4.ping, typeof ws4.pong, typeof ws4.terminate);
+console.log("pause/resume:", typeof (ws4 as any).pause, typeof (ws4 as any).resume);
+// Bun 1.5.0: close() sem código espera o aperto de mão de fecho e os dois lados veem 1005 (no 1.4.0: 1000)
+const fecho = new Promise<CloseEvent>(res => ws4.addEventListener("close", res as any));
 ws4.close();
+console.log("close() sem código:", (await fecho).code);
 
 await Bun.sleep(100);
 await server.stop(true);

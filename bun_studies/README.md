@@ -1,6 +1,6 @@
 # Mini-Curso de Bun de A a Z
 
-Curso prático de Bun em português europeu que mostra **o máximo possível das funcionalidades nativas, sem bibliotecas npm**: ficheiros, servidor HTTP com documentação OpenAPI e Swagger UI, cliente e Web APIs, SQLite, PostgreSQL e MySQL, Redis e S3, segurança, testes, bundler e executáveis, gestor de pacotes e concorrência. Todos os exemplos foram executados com o **Bun 1.4.0 no Windows 11**; a documentação oficial já descreve a 1.4.5, e as diferenças estão assinaladas nas aulas. Fio condutor: a API da «loja», os mesmos dados dos cursos de SQL, MongoDB e COBOL. Cada módulo tem a aula em Markdown, o documento Word completo e um PowerPoint com os pontos principais.
+Curso prático de Bun em português europeu que mostra **o máximo possível das funcionalidades nativas, sem bibliotecas npm**: ficheiros, servidor HTTP com documentação OpenAPI e Swagger UI, cliente e Web APIs, SQLite, PostgreSQL e MySQL, Redis e S3, segurança, testes, bundler e executáveis, gestor de pacotes, concorrência e as ferramentas novas da 1.5 (bun check, bun lint, bun fmt e bun compile). O curso foi escrito com o Bun 1.4.0 e revisto para o **Bun 1.5.0 no Windows 11** em dezembro de 2026: os exemplos voltaram a ser executados (menos os que precisam de Docker) e o módulo 16 junta as novidades e a lista do que mudou. Fio condutor: a API da «loja», os mesmos dados dos cursos de SQL, MongoDB e COBOL. Cada módulo tem a aula em Markdown, o documento Word completo e um PowerPoint com os pontos principais.
 
 ## Percurso
 
@@ -22,6 +22,7 @@ Curso prático de Bun em português europeu que mostra **o máximo possível das
 | [13-Exercicios-Praticos](13-Exercicios-Praticos) | 13 | [Aula](13-Exercicios-Praticos/13-Exercicios.md) | [Word](13-Exercicios-Praticos/13-Exercicios.docx) | [PowerPoint](13-Exercicios-Praticos/13-Exercicios.pptx) | 13 Exercícios práticos |
 | [14-Cheat-Sheet](14-Cheat-Sheet) | 14 | [Aula](14-Cheat-Sheet/14-Consulta-Rapida.md) | [Word](14-Cheat-Sheet/14-Consulta-Rapida.docx) | [PowerPoint](14-Cheat-Sheet/14-Consulta-Rapida.pptx) | 14 Consulta rápida |
 | [15-Gabarito](15-Gabarito) | 15 | [Aula](15-Gabarito/15-Solucoes.md) | [Word](15-Gabarito/15-Solucoes.docx) | [PowerPoint](15-Gabarito/15-Solucoes.pptx) | 15 Soluções e critérios |
+| [16-Novidades-do-Bun-1-5](16-Novidades-do-Bun-1-5) | 16 | [Aula](16-Novidades-do-Bun-1-5/16-Novidades-do-Bun-1-5.md) | [Word](16-Novidades-do-Bun-1-5/16-Novidades-do-Bun-1-5.docx) | [PowerPoint](16-Novidades-do-Bun-1-5/16-Novidades-do-Bun-1-5.pptx) | 16 Bun 1.5: novas ferramentas e o que mudou |
 
 ## Blocos do curso
 
@@ -32,6 +33,7 @@ Curso prático de Bun em português europeu que mostra **o máximo possível das
 | Qualidade e entrega | 08 a 10 | Testes nativos, bundler e executáveis, pacotes e workspaces |
 | Avançado | 11 | Workers, bun:ffi, WebAssembly e compatibilidade com o Node |
 | Fecho | 12 a 15 | Projeto final, exercícios, consulta rápida e gabarito |
+| Bun 1.5 | 16 | bun check, bun lint, bun fmt, bun compile, testes do Vitest e migração da 1.4 |
 
 ## Como estudar
 
@@ -39,13 +41,15 @@ Curso prático de Bun em português europeu que mostra **o máximo possível das
 2. Segue a ordem dos módulos 00 a 11, executando os exemplos das pastas `exemplos/`. Os dados da loja estão em `00-Introducao/dados/loja.sql`.
 3. Resolve os exercícios do módulo 13 sem consultar o gabarito (cada aula indica quais).
 4. Faz o projeto final (módulo 12) e usa o módulo 14 como consulta rápida.
+5. Termina com o módulo 16. Se estudaste o curso com a 1.4.0, começa por ele: a lista de migração diz que módulos mudaram.
 
 ## Limites e verificação
 
-- O curso usa o Bun 1.4.0: opções que a documentação mais recente descreve podem não existir na tua versão. Confirma por execução.
+- O curso usa o Bun 1.5.0: com outra versão, confirma por execução. As partes de PostgreSQL, MySQL, Redis e S3 foram atualizadas pela documentação e não voltaram a ser executadas na 1.5.0 (estão assinaladas).
+- O bun compile é experimental na 1.5.0.
 - Quase tudo foi testado só no Windows 11: o comportamento em Linux e macOS vem da documentação.
 - A renderização do Swagger UI no browser não foi testada (só o HTML e o JSON devolvidos).
-- Os tempos medidos variam com a máquina; algumas peculiaridades podem ser defeitos da 1.4.0, entretanto corrigidos.
+- Os tempos medidos variam com a máquina; algumas peculiaridades podem ser defeitos da versão, corrigidos mais tarde.
 
 ## Regenerar os ficheiros Office
 
@@ -67,4 +71,6 @@ Curso prático de Bun em português europeu que mostra **o máximo possível das
 - [bun:sqlite](https://bun.com/docs/api/sqlite)
 - [bun test](https://bun.com/docs/test)
 - [Bundler](https://bun.com/docs/bundler)
+- [Verificação de tipos](https://bun.com/docs/runtime/check)
+- [Notas da versão 1.5](https://bun.com/blog/bun-v1.5)
 - [Especificação OpenAPI](https://spec.openapis.org/oas/latest.html)

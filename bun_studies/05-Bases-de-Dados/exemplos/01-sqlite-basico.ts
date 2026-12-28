@@ -18,7 +18,7 @@ console.log("get   :", j(porCategoria.get(1)));
 console.log("values:", j(porCategoria.values(3)));
 console.log("get sem linhas:", db.query("SELECT * FROM produtos WHERE id = -1").get());
 
-// 3. Parâmetros nomeados: na 1.4.0 a chave leva o prefixo ($, : ou @)
+// 3. Parâmetros nomeados: a chave pode levar o prefixo ($, : ou @) ou não (na 1.4.0 sem prefixo ficava NULL)
 const nomeado = db.query("SELECT nome FROM clientes WHERE cidade = $cidade AND data_registo >= :desde");
 console.log("nomeados:", j(nomeado.all({ $cidade: "Lisboa", ":desde": "2024-03-01" })));
 console.log("sem prefixo:", j(nomeado.all({ cidade: "Lisboa", desde: "2024-03-01" })));

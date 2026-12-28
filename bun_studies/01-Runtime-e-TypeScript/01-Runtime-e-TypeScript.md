@@ -1,8 +1,6 @@
 # 01 Runtime e TypeScript
 
-Neste módulo aprendes a correr código com o Bun: ficheiros e scripts do package.json, TypeScript, TSX, ESM e CommonJS sem compilar nada, as variáveis de ambiente e os ficheiros .env, a configuração (tsconfig.json e bunfig.toml), os argumentos e os códigos de saída, e como depurar. Tudo o que vês foi executado com o Bun 1.4.0 no Windows 11 (Git Bash). Os ficheiros estão na pasta exemplos/.
-
-**NOTA:** a documentação em bun.com/docs já descreve funcionalidades que o 1.4.0 instalado não tem. Testei duas: bun check (verificação de tipos nativa) dá error: Script not found "check", e import.meta.glob dá TypeError: import.meta.glob is not a function. Por isso não as uso; confirma na documentação se a tua versão já as traz (bun --version e bun upgrade).
+Neste módulo aprendes a correr código com o Bun: ficheiros e scripts do package.json, TypeScript, TSX, ESM e CommonJS sem compilar nada, as variáveis de ambiente e os ficheiros .env, a configuração (tsconfig.json e bunfig.toml), os argumentos e os códigos de saída, e como depurar. Tudo o que vês foi executado com o Bun 1.5.0 no Windows 11 (Git Bash). Os ficheiros estão na pasta exemplos/. O que mudou desde a 1.4.0 está reunido no módulo 16.
 
 ## O que substitui
 
@@ -21,7 +19,7 @@ bun run executa um ficheiro (.ts, .tsx, .js, .jsx, .mjs, .cjs) ou um script do p
 
     bun run 01-ola.ts            (ou só: bun 01-ola.ts)
     Romance Policial custa 12.90 EUR
-    Bun 1.4.0 | revisão 34cbb9a40
+    Bun 1.5.0 | revisão 9749a871a
     typeof Bun: object | typeof process: object
 
 O ficheiro tem uma interface TypeScript e funciona logo: sem tsc, sem dist/, sem configuração. Os scripts vivem no package.json (exemplos/package.json).
@@ -45,6 +43,10 @@ O ficheiro tem uma interface TypeScript e funciona logo: sem tsc, sem dist/, sem
 O Bun imprime cada comando antes de o correr (precedido de $); bun run --silent esconde essa linha. Os scripts com prefixo pre e post correm antes e depois, como no npm. Um script inexistente dá error: Script not found e código 1; um ficheiro inexistente dá error: Module not found, também código 1; com --if-present o Bun sai com 0 sem queixas.
 
 No Windows, os scripts do package.json correm no shell embutido do Bun (segundo a documentação), por isso $NODE_ENV funciona sem cross-env: bun run ambiente com NODE_ENV=production mostrou NODE_ENV=production. Com --shell=system forças o shell do sistema.
+
+Esse shell segue agora as regras de um shell POSIX em dois pontos (executado num package.json de teste): A=1 comando define A só para esse comando, por isso em "A=1 bun -e ... && echo depois=$A" o bun viu 1 e o echo mostrou depois= (vazio); para os comandos seguintes usa export A=1. E uma aspa por fechar, como em echo Don't, é um erro: error: Failed to run script aspas: Unclosed single quote, com código 1. O módulo 02 mostra o mesmo shell a partir do código (Bun.$).
+
+**NOTA:** na 1.4.0, segundo as notas da 1.5, A=1 comando continuava a valer para os comandos seguintes e a aspa solta era aceite; revê os scripts antigos (ver módulo 16).
 
 **DICA:** bun run sem argumentos imprime a ajuda e, no fim, a lista dos scripts do package.json.
 
@@ -80,9 +82,9 @@ Os dois aceitam --no-clear-screen. O --watch também funciona com bun test e bun
 
 **ATENÇÃO:** com --hot o código de topo corre outra vez e o estado que guardaste fora dele sobrevive: sem cuidado, abres duas vezes o mesmo recurso. Por isso o contador acima usa ??= e não uma atribuição simples.
 
-## TypeScript sem compilar, e o que o Bun não faz
+## TypeScript sem compilar, e a verificação de tipos
 
-O Bun transpila TypeScript, não o verifica. O exemplo 02-sem-verificacao.ts tem um erro de tipos óbvio e corre na mesma.
+O bun run transpila TypeScript, não o verifica. O exemplo 02-sem-verificacao.ts tem um erro de tipos óbvio e corre na mesma.
 
     const preco: number = "doze euros e noventa";
     const stock: number = preco * 2;
@@ -92,9 +94,18 @@ O Bun transpila TypeScript, não o verifica. O exemplo 02-sem-verificacao.ts tem
     preco = doze euros e noventa | stock = NaN
     typeof preco: string
 
-Código de saída 0. O tsc (o compilador oficial) diria Type 'string' is not assignable to type 'number' e falharia; o Bun apenas apaga as anotações. Não instalei o typescript: para verificar tipos usas o tsc à parte (tsc --noEmit num script do package.json) ou o teu editor, que corre a sua própria cópia. Para o editor reconhecer o global Bun e os módulos bun:*, a documentação manda instalar o pacote @types/bun (não o instalei; ver módulo 10).
+Código de saída 0: o bun run apenas apaga as anotações. Para verificar os tipos, o Bun traz agora um verificador próprio, bun check, que lê o tsconfig.json e não precisa do pacote typescript instalado. O bun run --check verifica primeiro e só corre o ficheiro se não houver erros.
 
-**ATENÇÃO:** como o Bun não verifica tipos, a integração contínua tem de correr o tsc (ou, nas versões que o tiverem, bun check).
+    bun run --check 02-sem-verificacao.ts
+    02-sem-verificacao.ts(2,7): error TS2322: Type 'string' is not assignable to type 'number'.
+    02-sem-verificacao.ts(3,7): error TS2451: Cannot redeclare block-scoped variable 'stock'.
+    Found 2 errors in 1 file, checked 1 file [22.42ms]
+
+Código de saída 1, e o programa não correu. O primeiro erro é o que esperavas. O segundo aparece porque o ficheiro não tem import nem export: o TypeScript trata-o como script global, e o 10-erros.ts, na mesma pasta, também declara stock. Um export {} no fim resolve-o. O bun check 02-sem-verificacao.ts dá a mesma saída sem correr nada. Num ficheiro sem tsconfig.json, o bun check queixa-se de console e lembra que faltam as definições de tipos do Bun (o pacote @types/bun, que o curso não instala; ver módulo 10). O bun check e as suas opções são o tema do módulo 16.
+
+**ATENÇÃO:** o bun run, o bun test e o bun build continuam a não verificar tipos por omissão. Na integração contínua corre o bun check (ou o tsc), ou acrescenta --check ao comando.
+
+**NOTA:** na 1.4.0 o bun check não existia (dava error: Script not found "check"); quem estudou essa versão usava o tsc à parte.
 
 Comparação medida: o Node 24.18 também executou este mesmo ficheiro (apaga os tipos, sem os verificar). A diferença está no resto: o Node falhou com SyntaxError no ficheiro .tsx abaixo, e falhou com os imports de .toml, .yaml e aliases mais adiante.
 
@@ -157,7 +168,22 @@ O Bun trata estes ficheiros como módulos, escolhendo o carregador pela extensã
     texto: 59 caracteres | começa por: Entregas gratuitas acima de 50...
     YAML : { nome: "Loja Estudo", iva: 0.23, categorias: [ "Livros", "Eletrónica" ] }
 
-O TOML suporta import nomeado de chaves de topo (envio) e o objeto inteiro como default. O YAML funciona no 1.4.0 (executado): importas .yaml ou .yml diretamente e há também Bun.YAML.parse para texto em memória, tal como Bun.TOML.parse. O atributo with { type: "json" } é opcional para estas extensões, mas serve para forçar um carregador num ficheiro com outra extensão (a documentação mostra with { type: "yaml" } num .txt). Um ficheiro de extensão desconhecida, como .tpl, devolve o caminho do ficheiro como string, a menos que o bunfig.toml lhe atribua um carregador (secção abaixo).
+O TOML suporta import nomeado de chaves de topo (envio) e o objeto inteiro como default. O YAML funciona no 1.5.0 (executado): importas .yaml ou .yml diretamente e há também Bun.YAML.parse para texto em memória, tal como Bun.TOML.parse. O atributo with { type: "json" } é opcional para estas extensões, mas serve para forçar um carregador num ficheiro com outra extensão (a documentação mostra with { type: "yaml" } num .txt). Um ficheiro de extensão desconhecida, como .tpl, devolve o caminho do ficheiro como string, a menos que o bunfig.toml lhe atribua um carregador (secção abaixo).
+
+Para importar vários ficheiros de uma vez há import.meta.glob, a mesma função do Vite, que funciona no bun run, no bun test e no bun build. Por omissão devolve um objeto com uma função por ficheiro, que só faz o import quando a chamas; com eager: true importa tudo logo (exemplo 13-import-meta-glob.ts).
+
+    const preguicosos = import.meta.glob("./dados/*.json");
+    const configs = import.meta.glob(["./dados/*.toml", "./dados/*.yaml"], { eager: true, import: "default" });
+
+    bun run 13-import-meta-glob.ts
+    preguiçosos: [ "./dados/categorias.json" ]
+    categorias.json: 3 categorias
+    ./dados/loja.toml -> Loja Estudo
+    ./dados/loja.yaml -> Loja Estudo
+
+As chaves são os caminhos relativos, e a opção import: "default" devolve só o export por omissão de cada ficheiro.
+
+**NOTA:** na 1.4.0, import.meta.glob dava TypeError: import.meta.glob is not a function.
 
 ## tsconfig.json e aliases de importação
 
@@ -178,7 +204,7 @@ O Bun lê o tsconfig.json do projeto para os campos que afetam a execução: pat
     #preco e @loja/preco são a mesma função: true
     resolvido para: src/lib/preco.ts
 
-O alias #preco vem do campo imports do package.json (padrão do Node: o nome começa por #). Copiado o mesmo código para uma pasta sem tsconfig.json, o resultado foi error: Cannot find module '@loja/preco': os aliases de paths dependem do tsconfig.json. Escrevi os caminhos com ./ e sem baseUrl, porque a documentação do Bun diz que o TypeScript 6 e 7 removeram o baseUrl; no 1.4.0 funcionou.
+O alias #preco vem do campo imports do package.json (padrão do Node: o nome começa por #). Copiado o mesmo código para uma pasta sem tsconfig.json, o resultado foi error: Cannot find module '@loja/preco': os aliases de paths dependem do tsconfig.json. Escrevi os caminhos com ./ e sem baseUrl, porque a documentação do Bun diz que o TypeScript 6 e 7 removeram o baseUrl; no 1.5.0 funcionou.
 
 ## bunfig.toml
 
@@ -207,7 +233,7 @@ O bunfig.toml guarda só o que é específico do Bun (o resto vive no package.js
 
 preload corre ficheiros antes do principal (flag: --preload ou -r), define substitui expressões por constantes, loader liga uma extensão a um carregador, console.depth fixa a profundidade do console.log (com 4 viste cinco níveis; por omissão são 2) e env com file = false desliga o carregamento de .env (o que passares em --env-file continua a ser lido). A documentação lista também jsx, smol, logLevel e telemetry, que não testei.
 
-O bunfig.toml é lido do diretório atual, não do diretório do ficheiro: bun run bunfig/bunfig-demo.ts, a partir de exemplos/, não aplicou nada (global undefined, define undefined, e o .tpl devolveu um caminho). As secções [test], [install] e [serve] ficam para os módulos 08, 10 e 03.
+O bunfig.toml é lido do diretório atual, não do diretório do ficheiro: bun run bunfig/bunfig-demo.ts, a partir de exemplos/, não aplicou nada (global undefined, define undefined, e o .tpl devolveu um caminho). Para usar outro ficheiro, passa bun -c=bunfig/bunfig.toml (ou --config=...): na 1.5.0 o Bun carrega-o, mas os caminhos lá dentro continuam relativos à pasta atual (executado: error: preload not found: "./preload.ts"). As secções [test], [install] e [serve] ficam para os módulos 08, 10 e 03.
 
 ## Variáveis de ambiente e .env
 
@@ -240,7 +266,7 @@ Executei-o. O exemplo env/criar-env.ts cria os ficheiros (o .gitignore do reposi
 | NODE_ENV=test | test | env.test | env.test | env.test |
 | NODE_ENV=production e ORIGEM_D=shell | production | env.production | env.local | shell |
 
-Conclusões medidas: sem NODE_ENV o Bun carrega o .env.development (com process.env.NODE_ENV por definir); em test o .env.local é ignorado; um .env.development.local ganha ao .env.local; o shell vence tudo; e SAUDACAO mostra que o .env suporta expansão ($LOJA_NOME).
+Conclusões medidas: sem NODE_ENV o Bun carrega o .env.development (com process.env.NODE_ENV por definir); em test o .env.local é ignorado; um .env.development.local ganha ao .env.local; o shell vence tudo; e SAUDACAO mostra que o .env suporta expansão ($LOJA_NOME). Reexecutei tudo no 1.5.0 e as regras não mudaram (também com NODE_ENV=development). O NODE_ENV continua a escolher os ficheiros .env, mas já não liga o modo de desenvolvimento do Bun.serve (módulo 03).
 
 **ATENÇÃO:** o Bun procura os .env na pasta de trabalho (cwd), não na pasta do script. Corri bun run env/precedencia.ts a partir de exemplos/ e todas as variáveis vieram indefinidas.
 
@@ -303,6 +329,8 @@ Bun.argv e process.argv são o mesmo array (executei JSON.stringify nos dois): o
 
 Mostrei só os nomes dos ficheiros (Bun.argv[0] é o caminho completo do bun.exe). Tudo o que vem depois do nome do ficheiro vai para o teu programa (passei --watch e chegou ao array); as flags do Bun escrevem-se antes.
 
+Uma flag do Bun com o valor separado por espaço já não é confundida com um comando: bun --cwd build s.ts correu s.ts dentro da pasta build (na 1.4.0, segundo as notas da 1.5, o build era lido como o comando bun build). Quando o valor é também o nome de um comando, o Bun recusa adivinhar: bun --cwd publish install deu error: Can't tell what to run: "publish" is both the value of --cwd and the name of a command, e sugere --cwd=publish. Escrever as flags com = evita a dúvida.
+
 Os códigos de saída: 0 é sucesso, qualquer outro valor é falha. process.exit(n) termina logo (os eventos exit ainda correm); process.exitCode = n define o código sem cortar o que ainda está a decorrer. Uma exceção não tratada dá código 1, e uma rejeição que chega ao topo (um await que falha) também. O exemplo 10-erros.ts lança um ErroStock, e a consola do Bun mostra o excerto do código, a coluna e a mensagem.
 
     bun run 10-erros.ts
@@ -320,6 +348,18 @@ Os códigos de saída: 0 é sucesso, qualquer outro valor é falha. process.exit
 
 Com o argumento rejeicao o código de saída também é 1; com tratado, o programa captura o erro e sai com o código 4 que escolhemos; com ok sai com 0. Os números de linha são os do ficheiro TypeScript original, e as propriedades extra do erro (produtoId, pedido, disponivel) aparecem na saída. Mostrei só as linhas relevantes do excerto.
 
+Um top-level await que nunca pode terminar (nada mais no programa o pode resolver) já não deixa o processo pendurado: o Bun avisa e sai com o código 13, como o Node.js. Executei um ficheiro tla.ts cuja segunda linha é const valor = await new Promise(() => {}):
+
+    antes
+    Warning: Detected unsettled top-level await at file:///.../tla.ts:2
+    const valor = await new Promise(() => {});
+                  ^
+    (código de saída 13)
+
+Segundo as notas da 1.5, um servidor à escuta ou um temporizador mantêm o processo vivo, mas um ouvinte de sinal (process.on("SIGINT", ...)) não; confirmei este último: com ele, o mesmo await saiu igualmente com 13. Se usavas um await assim só para manter o processo vivo, troca-o por setInterval(() => {}, 60_000). O --watch e o --hot não são afetados.
+
+**NOTA:** na 1.4.0, segundo as notas da 1.5, esse await ficava à espera para sempre, sem aviso.
+
 **DICA:** num script do package.json, o código de saída do teu programa é o código de saída do bun run. Executei bun run sem-args (o programa sai com 2) e o bun run terminou com 2.
 
 ## Globais do Bun
@@ -330,11 +370,11 @@ O Bun tem um objeto global, Bun, e módulos prefixados bun: para o que não é s
     import { Database } from "bun:sqlite";
 
     import { version } from 'bun': true
-    Bun tem 110 propriedades; amostra: $, Archive, ArrayBufferSink, Cookie, CookieMap, CryptoHasher, ...
+    Bun tem 113 propriedades; amostra: $, Archive, ArrayBufferSink, Cookie, CookieMap, CryptoHasher, ...
     módulos bun:* nativos: bun:sqlite=object bun:ffi=object bun:test=object bun:jsc=object
     globais Web: fetch:function Request:function Response:function Headers:function URL:function ...
 
-Contei 110 propriedades de Bun no 1.4.0 (muda de versão para versão): Bun.file, Bun.write, Bun.serve, Bun.spawn, Bun.sql, Bun.redis, Bun.S3Client, Bun.password, Bun.build, Bun.sleep, Bun.TOML, Bun.YAML e outras, que vês nos módulos seguintes. Carreguei os módulos bun:sqlite, bun:ffi, bun:test e bun:jsc. As APIs Web (fetch, Request, WebSocket, crypto, Worker...) são globais, e os módulos node:* embutidos continuam disponíveis.
+Contei 113 propriedades de Bun no 1.5.0 (eram 110 no 1.4.0; muda de versão para versão): Bun.file, Bun.write, Bun.serve, Bun.spawn, Bun.sql, Bun.redis, Bun.S3Client, Bun.password, Bun.build, Bun.sleep, Bun.TOML, Bun.YAML e outras, que vês nos módulos seguintes. Entre as recentes estão Bun.FetchSession (módulo 04) e Bun.diff, que compara textos e cria e aplica patches no formato unified diff. Carreguei os módulos bun:sqlite, bun:ffi, bun:test e bun:jsc. As APIs Web (fetch, Request, WebSocket, crypto, Worker...) são globais, e os módulos node:* embutidos continuam disponíveis.
 
 ## bun run, bun x e bunx
 
@@ -351,7 +391,7 @@ bun x --help mostrou o texto de utilização do bunx, e o executável está em ~
 
 Quando algo falha, o Bun já ajuda: o excerto de código e a seta na coluna certa (secção anterior) mostram onde. Para depurar passo a passo há três flags, que usam o protocolo WebKit Inspector: --inspect abre o depurador e corre logo, --inspect-wait espera que um cliente se ligue antes de executar e --inspect-brk faz o mesmo e pára na primeira linha.
 
-Executei bun --inspect=127.0.0.1:35010/loja 12-depurar.ts (o programa termina sozinho) e o Bun imprimiu:
+Executei bun --inspect=127.0.0.1:35010/loja 12-depurar.ts (o programa termina sozinho) e o Bun imprimiu as linhas abaixo; no 1.5.0 saíram as mesmas, mas numa ordem que variou de uma execução para outra:
 
     --------------------- Bun Inspector ---------------------
     Listening:
@@ -364,12 +404,13 @@ Não abri o depurador: só descrevo. Segundo a documentação, podes abrir o end
 
 ## Exercícios
 
-**PRATICAR:** faz os exercícios 1 a 4 do módulo de exercícios (13-Exercicios-Praticos), com o Bun 1.4.0 e sem instalar nenhum pacote.
+**PRATICAR:** faz os exercícios 1 a 4 do módulo de exercícios (13-Exercicios-Praticos), com o Bun 1.5.0 e sem instalar nenhum pacote.
 
 ## Fontes oficiais
 
 - Bun, executar ficheiros e scripts (bun run): https://bun.com/docs/cli/run
 - Bun, TypeScript: https://bun.com/docs/runtime/typescript
+- Bun, verificação de tipos (bun check): https://bun.com/docs/runtime/check
 - Bun, JSX: https://bun.com/docs/runtime/jsx
 - Bun, variáveis de ambiente: https://bun.com/docs/runtime/environment-variables
 - Bun, bunfig.toml: https://bun.com/docs/runtime/bunfig

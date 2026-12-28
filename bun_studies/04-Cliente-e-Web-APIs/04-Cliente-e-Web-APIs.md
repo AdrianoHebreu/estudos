@@ -1,6 +1,6 @@
 # 04 Cliente e Web APIs
 
-Neste módulo aprendes a falar com o mundo a partir do Bun: pedidos HTTP com o fetch nativo, WebSocket, leitura de eventos em streaming, e a caixa de ferramentas de APIs Web que o Bun traz de série (URL, Headers, FormData, Blob, streams, compressão, HTMLRewriter, DNS). Nenhum pacote do npm. Todas as saídas foram obtidas com o Bun 1.4.0 no Windows 11 (Git Bash). A documentação online descreve a versão 1.4.5: onde a 1.4.0 difere, digo-o em notas com o título «Na 1.4.0».
+Neste módulo aprendes a falar com o mundo a partir do Bun: pedidos HTTP com o fetch nativo, WebSocket, leitura de eventos em streaming, e a caixa de ferramentas de APIs Web que o Bun traz de série (URL, Headers, FormData, Blob, streams, compressão, HTMLRewriter, DNS). Nenhum pacote do npm. Todas as saídas foram obtidas com o Bun 1.5.0 no Windows 11 (Git Bash). Onde o comportamento mudou desde a 1.4.0, digo-o numa nota curta; a lista completa está no módulo 16.
 
 Para teres com quem falar sem depender da internet, todos os exemplos usam um servidor local da loja (exemplos/servidor-loja.ts), arrancado dentro do próprio script e parado no fim com server.stop(). O Bun.serve é explicado a fundo no módulo 03; aqui é só a contraparte. Usa as portas 35040 a 35049.
 
@@ -10,7 +10,7 @@ Para teres com quem falar sem depender da internet, todos os exemplos usam um se
 |---|---|
 | axios, node-fetch, got, undici | fetch (global) |
 | ws (cliente), websocket | new WebSocket |
-| eventsource | fetch em streaming (o EventSource global não existe na 1.4.0) |
+| eventsource | fetch em streaming (o EventSource global não existe na 1.5.0) |
 | form-data, formdata-node | FormData, Blob e File globais |
 | whatwg-url, url-pattern | URL, URLSearchParams e URLPattern |
 | cheerio ou parse5 só para reescrever HTML | HTMLRewriter |
@@ -25,7 +25,7 @@ O fetch devolve uma Promise de Response assim que chegam os cabeçalhos; o corpo
     const r = await fetch("http://localhost:35040/api/produtos/3");
     console.log(r.status, r.statusText, r.ok);      // 200 OK true
     console.log(r.headers.get("content-type"));     // application/json;charset=utf-8
-    console.log(r.url, r.redirected, r.type);       // http://localhost:35040/api/produtos/3 false default
+    console.log(r.url, r.redirected, r.type);       // http://localhost:35040/api/produtos/3 false basic
     console.log(await r.json());                    // { id: 3, nome: "Atlas Mundial", ... }
     await r.text();                                 // TypeError: Body already used
 
@@ -36,6 +36,8 @@ O fetch devolve uma Promise de Response assim que chegam os cabeçalhos; o corpo
 | blob() e formData() | Blob (com type) e FormData |
 | body | ReadableStream, para ler aos pedaços |
 | clone() | uma segunda Response, para leres o corpo duas vezes |
+
+O r.type é basic, como num browser, e o r.url já não inclui o fragmento (a parte depois de #). No 1.4.0 o type era default.
 
 **ATENÇÃO:** um 404 ou um 500 não lançam exceção. A Promise só é rejeitada quando não há resposta nenhuma (rede, tempo limite, cancelamento). Verifica sempre r.ok ou r.status: a função obter do exemplo lança um Error quando !r.ok e é o padrão a copiar.
 
@@ -59,7 +61,11 @@ Exemplo completo em exemplos/02-fetch-escrita.ts. Com JSON, serializas tu e defi
 
 O servidor devolve 201 com Location. Um corpo inválido dá 422 com {"erro": "clienteId e linhas são obrigatórios"}, que lês com json() como qualquer resposta. PATCH e DELETE são o mesmo fetch com outro method; o DELETE do exemplo devolve 204, sem corpo.
 
-**NOTA:** sem cabeçalhos teus, o Bun envia accept com o valor curinga, accept-encoding: gzip, deflate, br, zstd, connection: keep-alive, host e user-agent: Bun/1.4.0 (visto no eco do servidor). Os nomes de cabeçalhos não distinguem maiúsculas de minúsculas.
+**NOTA:** sem cabeçalhos teus, o Bun envia accept com o valor curinga, accept-encoding: gzip, deflate, br, zstd, connection: keep-alive, host e user-agent: Bun/1.5.0 (visto no eco do servidor). Os nomes de cabeçalhos não distinguem maiúsculas de minúsculas.
+
+O method segue tal como o escreves. Um método que o fetch não conhece, como LIST, sai como LIST: contra o servidor da loja (um Bun.serve), fetch com method: "LIST" recebeu 501 Not Implemented, a resposta do Bun.serve a métodos que não conhece. Num servidor TCP cru vi chegar as linhas LIST /x, DELETE /x (de "Delete") e PURGE /x.
+
+**NOTA:** no 1.4.0, segundo as notas da 1.5, um método desconhecido ou com maiúsculas misturadas (LIST, "Delete") saía como GET, sem aviso.
 
 Para enviar ficheiros usa FormData. O Content-Type multipart (com o boundary) é gerado pelo fetch: não o escrevas à mão, ou o boundary fica errado.
 
@@ -77,9 +83,11 @@ Exemplo completo em exemplos/03-fetch-erros-e-tempo.ts. Uma porta onde ninguém 
 
     try { await fetch("http://localhost:35049/api/produtos"); }
     catch (e) { console.log(e.name, e.code, e.message); }
-    // TypeError ConnectionRefused Unable to connect. Is the computer able to access the url?
+    // TypeError ECONNREFUSED ECONNREFUSED: Unable to connect. Is the computer able to access the url?
 
-**Na 1.4.0:** a documentação diz que o code é ECONNREFUSED e que a mensagem começa pelo código. Na 1.4.0 medi code ConnectionRefused e a mensagem acima. Se o teu código decide por e.code, testa na versão que usas (no Node 24 a causa é e.cause.code igual a ECONNREFUSED).
+O code usa os nomes errno do sistema (ECONNREFUSED, ECONNRESET, ETIMEDOUT, ENOTFOUND), e a mensagem começa pelo código, como a documentação descreve. O erro traz também syscall (connect) e path (o URL). No Node 24 o mesmo código vem em e.cause.code.
+
+**NOTA:** no 1.4.0 o code era ConnectionRefused e a mensagem não tinha o prefixo. Se o teu código decide por e.code (por exemplo para repetir o pedido), troca os nomes antigos pelos errno (ver módulo 16).
 
 Redirecionamentos: por omissão o fetch segue-os; a opção redirect muda isso.
 
@@ -109,16 +117,20 @@ Tempos limite e cancelamento são feitos com sinais (AbortSignal), sem bibliotec
 Exemplo completo em exemplos/04-fetch-streaming.ts. response.body é um ReadableStream e é um iterável assíncrono: cada pedaço chega quando o servidor o envia, sem esperar pelo fim.
 
     for await (const pedaco of (await fetch(url)).body) { /* Uint8Array */ }
-    // /api/linhas.ndjson: 10 pedaços, 758 bytes, 348 ms (o servidor faz uma pausa de 30 ms por linha)
+    // /api/linhas.ndjson: 10 pedaços, 758 bytes, 307 ms (o servidor faz uma pausa de 30 ms por linha)
 
 Para ler linhas de texto, passa por TextDecoderStream e junta o que sobra entre pedaços (uma linha pode vir partida). A função linhas do exemplo faz isso e leu as 10 linhas NDJSON. Cancelar a meio é leitor.cancel() ou um AbortController.
 
-Para descarregar para ficheiro, o Bun.write aceita uma Response e escreve o corpo no disco:
+Para descarregar para ficheiro, o Bun.write aceita uma Response e grava o corpo no disco em fluxo, à medida que chega (módulo 02):
 
     const bytes = await Bun.write("relatorio.csv", await fetch("http://localhost:35040/api/relatorio.csv"));
     // 341 bytes, 11 linhas
 
-A decompressão é automática. O servidor devolve /api/comprimido em gzip (306 bytes); o fetch entrega o JSON já descomprimido. Com decompress: false (opção do Bun, não é padrão Web) recebes os bytes brutos, que começam por 1f 8b, e descomprimes com Bun.gunzipSync. **Na 1.4.0:** Bun.write(destino, new Response(stream)) só funcionou com a Response vinda do fetch. Com uma Response feita sobre um ReadableStream criado em JavaScript, a Promise nunca terminou (medido no Windows), e Bun.write(destino, stream) escreveu o texto [object ReadableStream]. Para streams teus usa file.writer() (for await e write) ou new Response(stream).bytes().
+A decompressão é automática. O servidor devolve /api/comprimido em gzip (306 bytes); o fetch entrega o JSON já descomprimido. Com decompress: false (opção do Bun, não é padrão Web) recebes os bytes brutos, que começam por 1f 8b, e descomprimes com Bun.gunzipSync. Pelas notas da 1.5, um corpo comprimido cortado a meio, mas bem enquadrado, já não rejeita: o fetch entrega o que conseguiu descomprimir; se queres rigor, usa decompress: false e um DecompressionStream.
+
+Um ReadableStream criado em JavaScript também se grava diretamente: Bun.write(destino, stream) escreveu os 24 bytes de um stream com três blocos (executado no módulo 02).
+
+**NOTA:** no 1.4.0, Bun.write(destino, stream) escrevia o texto [object ReadableStream], e com uma Response feita sobre um stream teu a Promise nunca terminava (medido no Windows).
 
 Um ReadableStream também serve de corpo de pedido (body: stream), e o Bun envia-o sem o juntar em memória.
 
@@ -129,16 +141,40 @@ Exemplo completo em exemplos/05-fetch-opcoes-bun.ts. Só descrevo o que executei
 | Opção | O que faz | Verificado |
 |---|---|---|
 | proxy | envia o pedido por um proxy HTTP; aceita texto ou objeto com url e headers; proxy: false ignora HTTP_PROXY e afins | sim, com um proxy local na porta 35041 |
+| session | usa uma Bun.FetchSession (proxy, TLS e keep-alive próprios) | sim, ver abaixo |
 | unix | liga a um socket Unix em vez de TCP | sim, no Windows 11, com Bun.serve({ unix }) |
 | tls | opções de TLS do pedido; testei rejectUnauthorized (cert, key e ca estão na documentação, não os executei) | sim, com certificado autoassinado |
 | verbose | imprime o pedido e a resposta | sim (ver nota) |
 | decompress e keepalive | descompressão automática e reutilização de ligações | sim |
 
-O proxy de brincar do exemplo regista GET http://localhost:35040/api/produtos/1: em proxy HTTP o pedido chega com o URL absoluto. Com um certificado autoassinado, o fetch rejeita (TypeError, code DEPTH_ZERO_SELF_SIGNED_CERT, mensagem self signed certificate); tls: { rejectUnauthorized: false } deixa passar.
+O proxy de brincar do exemplo regista GET http://localhost:35040/api/produtos/1: em proxy HTTP o pedido chega com o URL absoluto. Sem a opção proxy, o Bun lê HTTP_PROXY, HTTPS_PROXY e ALL_PROXY a cada pedido, e NO_PROXY lista os destinos que não passam pelo proxy. No 1.5.0 o NO_PROXY aceita curingas, blocos CIDR e host:porta: com HTTP_PROXY a apontar para o proxy de brincar, um pedido a 127.0.0.1 passou por ele, e com NO_PROXY=127.0.0.0/8 deixou de passar (executado).
+
+Quando um grupo de pedidos precisa de configuração própria (outro proxy, certificados de uma rede interna), cria uma Bun.FetchSession. Cada sessão tem o seu conjunto de ligações reutilizáveis, que nunca partilha com o fetch normal nem com outras sessões:
+
+    const sessao = new Bun.FetchSession({ proxy: "http://localhost:35041", keepAlive: { idleTimeout: 30 } });
+    await sessao.fetch(`${base}/api/produtos/1`);                 // passa pelo proxy
+    await fetch(`${base}/api/produtos/2`, { session: sessao });   // o mesmo, pelo fetch global
+    await fetch(`${base}/api/produtos/3`);                        // fetch normal: não passa
+    sessao.close();                                               // fecha as ligações livres
+
+    sessão: Romance Policial | Livro de Receitas | 5 pedidos no proxy
+    fetch sem sessão: 5 (não passou no proxy)
+
+O sessao.fetch está ligado à sessão, por isso podes passá-lo a uma biblioteca que aceite uma função fetch. Uma opção dada no pedido ganha à da sessão (proxy: false incluído). Pela documentação, a sessão aceita também tls, unix e keepAlive com maxIdleSockets (não testei o tls na sessão). Com um certificado autoassinado, o fetch rejeita (TypeError, code DEPTH_ZERO_SELF_SIGNED_CERT, mensagem self signed certificate); tls: { rejectUnauthorized: false } deixa passar.
 
 **ATENÇÃO:** rejectUnauthorized: false desliga a validação do certificado. Usa só em desenvolvimento, contra serviços teus. O certificado do teste foi gerado com openssl fora da pasta do curso e não está nos exemplos (o exemplo só corre a parte TLS se definires a variável CERT_DIR).
 
-**Na 1.4.0:** o verbose escreve no stderr, sem o prefixo [fetch] que a documentação mostra (as linhas do pedido começam por espaço, as da resposta por <). A documentação refere ainda Bun.FetchSession (sessões de ligações), que não existe na 1.4.0 (typeof devolve undefined). fetch.preconnect existe mas devolveu undefined e não consegui medir o efeito; a flag --fetch-preconnect, segundo a documentação, não está implementada no Windows (não testei).
+O verbose escreve no stderr. No 1.5.0 as linhas do pedido começam por > e as da resposta por <, sem o prefixo [fetch] que a documentação ainda mostra:
+
+    > HTTP/1.1 GET http://localhost:35040/api/produtos/5
+    > User-Agent: Bun/1.5.0
+    > Accept-Encoding: gzip, deflate, br, zstd
+    < 200 OK
+    < Content-Type: application/json;charset=utf-8
+
+Mostrei só algumas linhas. A documentação refere também verbose: "curl", para uma saída mais detalhada (não testei). fetch.preconnect existe, mas não consegui medir o efeito; a flag --fetch-preconnect, segundo a documentação, não está implementada no Windows (não testei).
+
+**NOTA:** no 1.4.0 as linhas do pedido começavam por espaço e o Bun.FetchSession não existia (typeof dava undefined).
 
 ## Cliente WebSocket nativo
 
@@ -153,13 +189,17 @@ Exemplo completo em exemplos/06-websocket-cliente.ts. new WebSocket(url) devolve
     // message: string eco: olá, loja
     // close: 1000 "até logo" wasClean: true
 
-Uma porta sem servidor dispara error (ErrorEvent) e depois close com o código 1006 (fecho anormal). O WebSocket não volta a ligar sozinho. A reconexão manual é um ciclo no evento close com espera crescente; o exemplo faz isso e, quando o servidor corta a ligação com 1011, regista [caiu] code 1011, espera 50 ms e liga outra vez (recebeu as boas-vindas duas vezes). Dois cuidados: guarda uma variável parar para não reconectares depois de fechares de propósito, e repõe o contador de tentativas no evento open.
+Uma porta sem servidor dispara error (ErrorEvent) e depois close com o código 1006 (fecho anormal); no 1.5.0, ev.error.code diz porquê (ECONNREFUSED no exemplo). O WebSocket não volta a ligar sozinho. A reconexão manual é um ciclo no evento close com espera crescente; o exemplo faz isso e, quando o servidor corta a ligação com 1011, regista [caiu] code 1011, espera 50 ms e liga outra vez (recebeu as boas-vindas duas vezes). Dois cuidados: guarda uma variável parar para não reconectares depois de fechares de propósito, e repõe o contador de tentativas no evento open.
 
-**NOTA:** o cliente do Bun acrescenta ao padrão: segundo argumento com opções (headers para os cabeçalhos do pedido de upgrade, protocols, tls, proxy, perMessageDeflate), ping(), pong() e terminate(), e binaryType com o valor nodebuffer por omissão. Nada disto funciona num browser. Medi só a existência dos três métodos e o envio de headers; as restantes opções confirma na documentação.
+Fechar sem código, ws.close(), espera agora o aperto de mão de fecho com o servidor, e os dois lados registam 1005 (sem código). No exemplo o cliente viu 1005; num teste à parte, o servidor viu também 1005 e o cliente teve wasClean true. Se queres 1000, passa-o: ws.close(1000, "até logo").
+
+**NOTA:** no 1.4.0, um close() sem código dava 1000 nos dois lados. Quem decide pelo código 1000 deve passar a aceitar também 1005 (ver módulo 16).
+
+**NOTA:** o cliente do Bun acrescenta ao padrão: segundo argumento com opções (headers para os cabeçalhos do pedido de upgrade, protocols, tls, proxy, perMessageDeflate), ping(), pong() e terminate(), pause() e resume() (para abrandar um servidor que envia depressa demais, como no módulo 03), e binaryType com o valor nodebuffer por omissão. Nada disto funciona num browser. Medi só a existência destes métodos e o envio de headers; as restantes opções confirma na documentação.
 
 ## Server-Sent Events: o EventSource não existe
 
-Exemplo completo em exemplos/07-sse-manual.ts. typeof EventSource é undefined na 1.4.0 e a documentação de APIs Web não o lista (no Node 24.18 também é undefined). SSE é só HTTP com Content-Type: text/event-stream, blocos separados por linha em branco, com campos id, event e data. Lê-se com fetch em streaming e um parser curto:
+Exemplo completo em exemplos/07-sse-manual.ts. typeof EventSource continua undefined na 1.5.0 e a documentação de APIs Web não o lista (no Node 24.18 também é undefined). SSE é só HTTP com Content-Type: text/event-stream, blocos separados por linha em branco, com campos id, event e data. Lê-se com fetch em streaming e um parser curto:
 
     for await (const ev of eventos(await fetch(".../api/eventos"))) console.log(ev.id, ev.event, JSON.parse(ev.data));
     // 1 estado { encomenda: 8, estado: "pendente" }   2 ... "enviada"   3 ... "entregue"
@@ -182,7 +222,7 @@ URLSearchParams repete chaves (getAll) e, ao passar a Object.fromEntries, a últ
     p.test("http://x.pt/api/produtos/7");                  // true
     p.exec("http://x.pt/api/produtos/7")?.pathname.groups; // { id: "7" }
 
-**Na 1.4.0:** um grupo com a classe de dígitos escrita à maneira de uma expressão regular (barra invertida e d) deu sempre false, tanto no Bun 1.4.0 como no Node 24.18 que usei para comparar. Usa [0-9]+, como acima.
+**NOTA:** no 1.5.0, um grupo com a classe de dígitos escrita à maneira de uma expressão regular (barra invertida e d) também funciona (test deu true e o id 7). No 1.4.0 dava sempre false, tal como no Node 24.18 que usei para comparar; o [0-9]+ funciona em todos.
 
 Blob guarda bytes com um type; File acrescenta name e lastModified. Podes serializar um FormData com new Response(fd) (gera o multipart) e reconstruí-lo com formData(). URL.createObjectURL(blob) cria um endereço blob: que o fetch sabe ler.
 
@@ -205,9 +245,9 @@ Exemplo completo em exemplos/09-texto-e-streams.ts. O TextEncoder converte texto
 pipeThrough liga a fonte a uma transformação e pipeTo liga ao destino; a contrapressão é automática (uma fonte com pull só produz quando o consumidor tem espaço). tee() faz duas cópias do fluxo. O TextDecoderStream reconstitui um caractere partido entre pedaços (o € tem 3 bytes e foi dividido em 1 mais 2). A compressão em streaming:
 
     const gz = new Blob([original]).stream().pipeThrough(new CompressionStream("gzip"));
-    // 16000 bytes -> 134 bytes, magic 1f 8b; a ida e volta com DecompressionStream deu o texto original
+    // 16000 bytes -> 68 bytes, magic 1f 8b; a ida e volta com DecompressionStream deu o texto original
 
-**DICA:** para consumir um stream inteiro de uma vez usa new Response(stream).text() ou Bun.readableStreamToText(stream). Se não precisas de streaming, Bun.gzipSync é mais simples e deu o mesmo tamanho: 134 bytes.
+**DICA:** para consumir um stream inteiro de uma vez usa new Response(stream).text() ou Bun.readableStreamToText(stream). Se não precisas de streaming, Bun.gzipSync é mais simples e deu o mesmo tamanho: 68 bytes. No 1.4.0 os dois davam 134 bytes. Pelas notas da 1.5, a saída de gzip, deflate, Brotli e zstd tem agora outros bytes: descomprime para o mesmo texto, mas qualquer hash calculado sobre ela muda.
 
 ## Globais úteis
 
@@ -266,7 +306,7 @@ Exemplo completo em exemplos/12-dns.ts. O Bun traz Bun.dns (importável como imp
     dns.prefetch("localhost", 35040);            // aquece a cache antes de ligares (experimental)
     dns.getCacheStats();                         // { cacheMisses: 1, size: 1, ... }
 
-Um nome inexistente rejeita com DNSException, code DNS_ENOTFOUND. No meu teste, após o prefetch e três fetch ao mesmo servidor, a cache tinha 1 entrada e 1 acerto: as outras ligações foram reaproveitadas (keep-alive). A cache guarda 256 entradas durante 30 s, segundo a documentação; a documentação marca prefetch e getCacheStats como experimentais. Repara que localhost resolve primeiro para ::1 (IPv6): se o teu servidor só escuta em IPv4, o fetch tenta as duas.
+Um nome inexistente rejeita com DNSException, code DNS_ENOTFOUND. No meu teste, após o prefetch e três fetch ao mesmo servidor, a cache tinha 1 entrada e 1 acerto: as outras ligações foram reaproveitadas (keep-alive). A cache guarda 256 entradas durante 30 s, segundo a documentação; a documentação marca prefetch e getCacheStats como experimentais. Repara que localhost resolve primeiro para ::1 (IPv6): se o teu servidor só escuta em IPv4, o fetch tenta as duas. Pelas notas da 1.5, quando um nome tem vários endereços, o fetch tenta o seguinte 250 ms depois (ou logo que uma tentativa falhe) e lembra-se do que funcionou. E qualquer nome terminado em .localhost vai para o próprio computador sem passar pelo DNS: fetch para loja.localhost, na porta do servidor da loja, respondeu 200 (executado), útil para simular vários sites na mesma máquina.
 
 ## Exemplo da loja: um cliente tipado
 
@@ -274,7 +314,7 @@ Exemplo completo em exemplos/13-cliente-loja.ts. Uma classe ClienteLoja junta o 
 
     const loja = new ClienteLoja("http://localhost:35040");
     await loja.produtos({ categoria: 2 });     // Auscultadores Bluetooth, Carregador USB-C, Teclado Mecânico
-    await Promise.all([1, 3, 5, 8].map(id => loja.produto(id)));    // 4 pedidos em paralelo, 15 ms
+    await Promise.all([1, 3, 5, 8].map(id => loja.produto(id)));    // 4 pedidos em paralelo, 2 ms
     await Promise.allSettled([loja.produto(2), loja.produto(99), loja.produto(4)]);
     // ok, falhou: HTTP 404 em /api/produtos/99, ok
 

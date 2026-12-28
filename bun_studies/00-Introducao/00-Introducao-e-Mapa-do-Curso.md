@@ -1,12 +1,12 @@
 # 00 Introdução e mapa do curso
 
-Este curso responde a uma pergunta repetida ao longo de 16 módulos: o que é que o Bun já traz de origem? Neste módulo 00 ficas a saber o que é o Bun, como se instala, o que faz o comando bun init, corres o primeiro programa em TypeScript e vês o mapa completo do que vem a seguir, incluindo o projeto fio condutor: a API da loja.
+Este curso responde a uma pergunta repetida ao longo de 17 módulos: o que é que o Bun já traz de origem? Neste módulo 00 ficas a saber o que é o Bun, como se instala, o que faz o comando bun init, corres o primeiro programa em TypeScript e vês o mapa completo do que vem a seguir, incluindo o projeto fio condutor: a API da loja.
 
-Todos os comandos e saídas foram executados com o Bun 1.4.0 (revisão 34cbb9a40) no Windows 11, em Git Bash. A documentação oficial já descreve a versão 1.4.5, por isso, onde há diferenças, digo qual é qual.
+Todos os comandos e saídas foram executados com o Bun 1.5.0 (revisão 9749a871a) no Windows 11, em Git Bash. O curso foi escrito com a 1.4.0 e revisto para a 1.5.0 em dezembro de 2026; o módulo 16 junta as ferramentas novas da 1.5 e a lista do que mudou.
 
 ## O que é o Bun
 
-Segundo a documentação oficial, o Bun é um toolkit completo para aplicações JavaScript e TypeScript, distribuído como um único executável chamado bun. Esse executável faz quatro trabalhos que normalmente exigem ferramentas separadas:
+Segundo a documentação oficial, o Bun é um toolkit completo para aplicações JavaScript e TypeScript, distribuído como um único executável chamado bun. Esse executável faz trabalhos que normalmente exigem ferramentas separadas:
 
 | Função | Comando | O que faz |
 |---|---|---|
@@ -14,10 +14,13 @@ Segundo a documentação oficial, o Bun é um toolkit completo para aplicações
 | Gestor de pacotes | bun install, bun add | instala dependências do registo npm, com workspaces |
 | Executor de testes | bun test | testes compatíveis com a API do Jest, escritos em TypeScript |
 | Bundler | bun build | junta e compila código para o browser ou para o servidor |
+| Verificador de tipos | bun check | verifica os tipos do TypeScript sem instalar o tsc (novo na 1.5) |
+| Linter e formatador | bun lint, bun fmt | encontram erros prováveis e formatam o código (novos na 1.5) |
+| Compilador | bun compile | compila o programa para código máquina num executável (experimental, novo na 1.5) |
 
-A documentação diz que o runtime foi desenhado como substituto direto do Node.js e que usa o JavaScriptCore, o motor de JavaScript da Apple (o do Safari), em vez do V8 do Chrome e do Node. Sobre a linguagem em que o Bun é escrito: a página de introdução da versão 1.4.5 diz que está escrito em Rust. Muita bibliografia mais antiga fala em Zig; não verifiquei em que versão mudou, por isso não afirmo mais do que o que está na documentação atual. Para usares o Bun isto é indiferente.
+A documentação diz que o runtime foi desenhado como substituto direto do Node.js e que usa o JavaScriptCore, o motor de JavaScript da Apple (o do Safari), em vez do V8 do Chrome e do Node. Sobre a linguagem em que o Bun é escrito: a página de introdução da documentação atual diz que está escrito em Rust, e as notas da 1.5 contam que substituíram mais 16 bibliotecas de C e C++ por Rust. Muita bibliografia mais antiga fala em Zig; não verifiquei em que versão mudou. Para usares o Bun isto é indiferente.
 
-**NOTA:** a documentação lista também um verificador de tipos (bun check), um linter (bun lint) e um formatador (bun fmt). Na versão 1.4.0 instalada aqui esses comandos não existem: bun check e bun fmt respondem Script not found. Assumem-se funcionalidades mais recentes, fora do alcance deste curso.
+**NOTA:** na 1.4.0 os comandos bun check, bun lint, bun fmt e bun compile não existiam (bun check e bun fmt respondiam Script not found). Na 1.5.0 existem e são o tema do módulo 16.
 
 ## Porquê explorar o que é nativo
 
@@ -42,19 +45,20 @@ O Bun quer ser compatível com o Node, não igual. A documentação diz que a co
 | node:sqlite | totalmente implementado |
 | node:sea (executáveis únicos do Node) | não implementado: usa bun build --compile |
 
-Comparação lado a lado, com o Bun 1.4.0 e o Node 24.18.0 que tenho instalados:
+Comparação lado a lado, com o Bun 1.5.0 e o Node 24.18.0 que tenho instalados:
 
-| Aspeto | Bun 1.4.0 | Node 24.18.0 |
+| Aspeto | Bun 1.5.0 | Node 24.18.0 |
 |---|---|---|
 | Motor de JavaScript | JavaScriptCore | V8 |
 | Executar TypeScript | direto, sem configuração | também direto: removeu os tipos do meu exemplo e correu (só testei código simples) |
-| Verificação de tipos ao executar | não faz | não faz |
+| Verificação de tipos | bun run não faz; bun check e a opção --check fazem (testei) | não faz |
 | Ficheiro .env | carregado automaticamente (testei) | só com a opção --env-file (testei) |
 | Gestor de pacotes | bun install, no próprio executável | npm, distribuído com o Node (versão 12.0.2 aqui) |
 | Executor de testes | bun test | node --test (testei) |
 | Bundler | bun build | não tem |
 | SQLite embutido | bun:sqlite | node:sqlite (existe nesta versão) |
-| Executável único | bun build --compile | node:sea |
+| Executável único | bun build --compile e bun compile (código máquina) | node:sea |
+| Linter e formatador | bun lint e bun fmt | não tem |
 
 **NOTA:** a conclusão honesta é que a diferença já não é poder escrever TypeScript sem compilar. A diferença é a quantidade de funcionalidades que vêm juntas no mesmo executável, com uma API própria (Bun.serve, Bun.sql, Bun.password...) a juntar-se às APIs Web e do Node. O preço é que essas APIs próprias só existem no Bun: código que as use deixa de correr no Node.
 
@@ -80,14 +84,17 @@ O comando bun upgrade atualiza o Bun para a versão mais recente (se instalaste 
 ## bun --version e bun --help
 
     $ bun --version
-    1.4.0
+    1.5.0
     $ bun --revision
-    1.4.0+34cbb9a40
+    1.5.0+9749a871a
 
-O bun --help lista os comandos disponíveis. Esta é a secção Commands da versão 1.4.0, com os textos originais em inglês (retirei os nomes de exemplo que acompanham cada comando, juntei as duas linhas do run e omiti seis comandos de gestão de pacotes: dedupe, prune, link, unlink, patch e publish):
+O bun --help lista os comandos disponíveis. Esta é a secção Commands da versão 1.5.0, com os textos originais em inglês (retirei os nomes de exemplo que acompanham cada comando, juntei as duas linhas do run e omiti seis comandos de gestão de pacotes: dedupe, prune, link, unlink, patch e publish):
 
     run       Execute a file with Bun / Run a package.json script
     test      Run unit tests with Bun
+    check     Type check a TypeScript project
+    lint      Lint JavaScript and TypeScript, like ESLint
+    fmt       Format JavaScript and TypeScript, like Prettier
     x         Execute a package binary (CLI), installing if needed (bunx)
     repl      Start a REPL session with Bun
     exec      Run a shell script directly with Bun
@@ -101,6 +108,7 @@ O bun --help lista os comandos disponíveis. Esta é a secção Commands da vers
     info      Display package metadata from the registry
     why       Explain why a package is installed
     build     Bundle TypeScript and JavaScript into a single file
+    compile   Compile TypeScript and JavaScript into a standalone executable (experimental)
     init      Start an empty Bun project from a built-in template
     create    Create a new project from a template (bun c)
     upgrade   Upgrade to latest version of Bun.
@@ -117,25 +125,29 @@ O bun init cria um projeto vazio na pasta atual. Corri-o numa pasta temporária 
 
      + .gitignore
      + index.ts
-     + tsconfig.json (for editor autocomplete)
+     + tsconfig.json (for bun check and editor autocomplete)
      + README.md
 
     To get started, run:
 
         bun run index.ts
 
-    bun install v1.4.0 (34cbb9a40)
-    + @types/bun@1.4.5
-    + typescript@7.0.2
-    7 packages installed [3.03s]
+    To type check, run:
+
+        bun check
+
+    bun install v1.5.0 (9749a871a)
+    + @types/bun@1.5.0
+    + typescript@7.1.2
+    6 packages installed [2.36s]
 
 Repara que o bun init também correu bun install e foi buscar duas dependências ao registo npm (@types/bun e typescript). A pasta ficou com estes ficheiros:
 
 | Ficheiro | Conteúdo |
 |---|---|
 | index.ts | uma linha: console.log("Hello via Bun!") |
-| package.json | name, module (index.ts), type module, private, @types/bun em devDependencies e typescript em peerDependencies |
-| tsconfig.json | opções pensadas para o Bun, só para o editor: strict ligado, moduleResolution bundler, noEmit |
+| package.json | name, module (index.ts), type module, private, o script typecheck (bun check), @types/bun em devDependencies e typescript em peerDependencies |
+| tsconfig.json | opções pensadas para o Bun, para o editor e para o bun check: strict ligado, types com bun, moduleResolution bundler, noEmit |
 | .gitignore | node_modules, out, dist, coverage, ficheiros .env e outros |
 | bun.lock e node_modules | criados pela instalação |
 
@@ -163,7 +175,7 @@ O ficheiro exemplos/01-ola.ts define uma interface, uma função com parâmetro 
 Executa-o com bun run (a forma curta bun 01-ola.ts também funciona):
 
     $ bun run 01-ola.ts
-    Olá, Bun! Versão 1.4.0 (win32/x64)
+    Olá, Bun! Versão 1.5.0 (win32/x64)
     Atlas Mundial com IVA: 36.89 EUR
     Ficheiro em execução: 01-ola.ts
 
@@ -175,11 +187,11 @@ Não houve compilação, nem tsconfig.json, nem node_modules: o Bun remove os ti
     $ bun run 03-sem-verificacao-de-tipos.ts
     string isto não é um número
 
-**NOTA:** os erros de tipos só aparecem no editor ou com o compilador do TypeScript (tsc). O módulo 01 explica como fazer essa verificação e o que o Bun faz com tsconfig.json.
+**NOTA:** os erros de tipos aparecem no editor e, desde a 1.5, com bun check: no exemplo 03 dá error: TS2322: Type 'string' is not assignable to type 'number'. Sem @types/bun instalado (os exemplos deste módulo não o têm), o bun check também se queixa de que não conhece o console. O módulo 01 explica o que o Bun faz com o tsconfig.json e o módulo 16 ensina o bun check a fundo.
 
 ## O mapa das funcionalidades nativas
 
-Esta é a tabela que organiza o curso: a necessidade, o pacote npm que costumas instalar e a funcionalidade que o Bun já traz. Verifiquei, na versão 1.4.0, que todas estas APIs existem (typeof no objeto Bun) e testei de facto o carregamento do .env, a leitura de YAML, o semver, a conversão de Markdown e o hash argon2id da palavra-passe. O comportamento detalhado é verificado nos módulos indicados.
+Esta é a tabela que organiza o curso: a necessidade, o pacote npm que costumas instalar e a funcionalidade que o Bun já traz. Verifiquei, na versão 1.5.0, que todas estas APIs existem (typeof no objeto Bun) e testei de facto o carregamento do .env, a leitura de YAML, o semver, a conversão de Markdown e o hash argon2id da palavra-passe. O comportamento detalhado é verificado nos módulos indicados.
 
 | Necessidade | Pacote npm habitual | Nativo no Bun | Módulo |
 |---|---|---|---|
@@ -201,12 +213,15 @@ Esta é a tabela que organiza o curso: a necessidade, o pacote npm que costumas 
 | YAML | js-yaml | Bun.YAML | 07 |
 | Versões semver | semver | Bun.semver | 07 |
 | Markdown para HTML | marked | Bun.markdown | 07 |
-| Testes | jest, vitest | bun test (módulo bun:test) | 08 |
+| Testes | jest, vitest | bun test (módulos bun:test e vitest) | 08 e 16 |
 | Bundler | esbuild, webpack | bun build | 09 |
-| Executável único | pkg | bun build --compile | 09 |
+| Executável único | pkg | bun build --compile e bun compile | 09 e 16 |
 | Instalar pacotes | npm, yarn, pnpm | bun install | 10 |
+| Verificar tipos | typescript (tsc) | bun check | 16 |
+| Linter | eslint, oxlint | bun lint | 16 |
+| Formatador | prettier | bun fmt | 16 |
 
-**NOTA:** o curso não promete cobrir tudo o que existe. O Bun tem mais APIs (por exemplo, Bun.cron, Bun.secrets e Bun.WebView existem na 1.4.0, mas não são tema deste curso). Se a tabela diz que algo existe, os módulos indicados mostram-no a funcionar; onde uma função for recente ou experimental, a aula assinala.
+**NOTA:** o curso não promete cobrir tudo o que existe. O Bun tem mais APIs (por exemplo, Bun.cron, Bun.Image e Bun.WebView existem na 1.5.0, mas não são tema deste curso). Se a tabela diz que algo existe, os módulos indicados mostram-no a funcionar; onde uma função for recente ou experimental, a aula assinala.
 
 ## O projeto fio condutor: a API da loja
 
@@ -268,9 +283,10 @@ O resultado (contagens, cinco produtos e totais de três encomendas):
 | 10 | Pacotes e workspaces | bun install, lockfile, monorepos |
 | 11 | Concorrência e interoperabilidade | workers, processos, ligação a outras linguagens |
 | 12 | Projeto final | a API da loja completa, só com o que é nativo |
-| 13 | Exercícios | todos os exercícios, numerados de 1 a 45 |
+| 13 | Exercícios | todos os exercícios, numerados de 1 a 49 |
 | 14 | Cheat sheet | resumo de comandos e APIs |
 | 15 | Gabarito | soluções dos exercícios |
+| 16 | Bun 1.5 | bun check, bun lint, bun fmt, bun compile, testes do Vitest e o que mudou desde a 1.4 |
 
 ## Glossário
 
@@ -288,7 +304,7 @@ O resultado (contagens, cinco produtos e totais de três encomendas):
 
 - Faz os módulos por ordem: o fio condutor da loja é cumulativo e cada módulo usa o anterior.
 - Escreve e executa cada exemplo: cada aula tem uma pasta exemplos com os ficheiros prontos a correr com bun run.
-- Confirma a versão com bun --version. O Bun muda depressa e este curso foi escrito com a 1.4.0; funcionalidades recentes aparecem assinaladas.
+- Confirma a versão com bun --version. O Bun muda depressa e este curso está revisto para a 1.5.0; funcionalidades recentes aparecem assinaladas. Se vens da 1.4, lê primeiro o módulo 16.
 
 ## Avisos antes de começares
 
@@ -298,7 +314,7 @@ O resultado (contagens, cinco produtos e totais de três encomendas):
 
 **ATENÇÃO:** o Bun também pode instalar pacotes enquanto executa código. A ajuda mostra a opção --install, com o valor por omissão auto: instala automaticamente quando não existe node_modules. Se não quiseres isso, usa a opção --no-install. Da mesma forma, bunx (ou bun x) descarrega e executa um pacote: só o uses com pacotes em que confias.
 
-**NOTA:** neste curso nenhum exemplo depende de pacotes do npm; se um exemplo te pedir bun install, algo está errado.
+**NOTA:** neste curso nenhum exemplo depende de pacotes do npm em execução; se um exemplo te pedir bun install, algo está errado. A única exceção é o pacote de tipos @types/bun, que o bun init instala e de que o bun check precisa no módulo 16 (só tem declarações de tipos, nunca corre).
 
 **PRATICAR:** abre um terminal, corre bun --version e bun --help, depois cria uma pasta temporária fora do curso, corre bun init -y lá e executa o index.ts que foi criado. Por fim, corre os três exemplos de 00-Introducao/exemplos e compara a saída com a deste texto.
 
@@ -308,6 +324,8 @@ O resultado (contagens, cinco produtos e totais de três encomendas):
 - Instalação: https://bun.com/docs/installation
 - Compatibilidade com o Node.js: https://bun.com/docs/runtime/nodejs-compat
 - TypeScript no Bun: https://bun.com/docs/runtime/typescript
+- Verificação de tipos (bun check): https://bun.com/docs/runtime/check
+- Notas da versão 1.5: https://bun.com/blog/bun-v1.5
 - Variáveis de ambiente: https://bun.com/docs/runtime/env
 - SQLite no Bun: https://bun.com/docs/runtime/sqlite
 - Scripts de instalação (lifecycle): https://bun.com/docs/pm/lifecycle

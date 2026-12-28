@@ -39,7 +39,7 @@ console.log("external         :", (await ext.outputs[0].text()).trim().split("\n
 const nome = await Bun.build({ ...base, naming: "saida/[name].[hash].[ext]" });
 console.log("naming           :", nome.outputs[0].path);
 
-// metafile: o mapa de módulos e de bytes (existe na 1.4.0)
+// metafile: o mapa de módulos e de bytes (existe desde a 1.4.0; confirmado na 1.5.0)
 const meta = await Bun.build({ ...base, metafile: true });
 const m = meta.metafile as { inputs: Record<string, { bytes: number }> };
 console.log("metafile inputs  :", Object.entries(m.inputs).map(([k, v]) => `${k}=${v.bytes}B`).join(", "));

@@ -18,7 +18,7 @@ h.update("encomenda 12");
 console.log("em partes    :", h.digest("hex") === new Bun.CryptoHasher("sha256").update(texto).digest("hex"));
 console.log("copia (parcial):", copia.digest("hex").slice(0, 16) + "...");
 
-// digest() sem argumento devolve bytes (Buffer). Na 1.4.0, depois do digest o objeto volta ao estado
+// digest() sem argumento devolve bytes (Buffer). Na 1.4.0 e na 1.5.0, depois do digest o objeto volta ao estado
 // inicial: um segundo digest() dá o hash da entrada vazia e um update() recomeça do zero.
 const h2 = new Bun.CryptoHasher("sha1").update("a");
 console.log("digest bytes :", h2.digest().constructor.name, h2.byteLength);

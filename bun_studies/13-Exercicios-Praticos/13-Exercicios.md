@@ -1,6 +1,6 @@
 # 13 Exercícios práticos
 
-44 exercícios, quatro por módulo, mais um projeto final. Cada aula indica com **PRATICAR** os exercícios que lhe correspondem. Resolve-os com o Bun 1.4.0 (ou o que tiveres) e sem pacotes do npm. Dá a cada servidor a sua porta e confirma na tua versão, porque a documentação anda à frente. Só consultas o módulo 15 depois de tentares.
+49 exercícios: quatro por módulo nos módulos 01 a 11, o projeto final (45) e quatro do módulo 16 sobre as novidades do Bun 1.5 (46 a 49). Cada aula indica com **PRATICAR** os exercícios que lhe correspondem. Resolve-os com o Bun 1.5.0 (ou o que tiveres) e sem pacotes do npm (os exercícios 46 a 49 usam o @types/bun, só com declarações de tipos). Dá a cada servidor a sua porta e confirma na tua versão, porque a documentação anda à frente. Só consultas o módulo 15 depois de tentares.
 
 ## Módulo 01 · Runtime e TypeScript
 
@@ -10,7 +10,7 @@
 
 Cria uma pasta de trabalho com um ficheiro produtos.ts e um package.json. O programa recebe um preço mínimo como argumento (Bun.argv[2], por omissão 0), lista os produtos da loja com preço igual ou superior a esse mínimo por ordem decrescente de preço (id, nome e preço com duas casas) e usa estes códigos de saída: 0 se listou algo, 1 se não há nenhum produto nesse escalão, 2 se o argumento não é um número (a mensagem de erro vai para stderr com console.error). Usa os 10 produtos de 00-Introducao/dados/loja.sql.
 
-No package.json cria o script caros (que corre o programa com o mínimo 30), o script check (mínimo 1000) e o script precheck (um echo). Responde, executando: o que imprime o bun run check e com que código termina? O precheck correu sozinho? E o que muda com bun run --silent caros?
+No package.json cria o script caros (que corre o programa com o mínimo 30), o script check (mínimo 1000) e o script precheck (um echo). Responde, executando: o que imprime o bun run check e com que código termina? O precheck correu sozinho? E o que muda com bun run --silent caros? No Bun 1.5.0 existe também um comando bun check (módulo 16): o que faz bun check, sem o run, nesta pasta?
 
 ### Exercício 2 · Que .env ganha?
 
@@ -98,7 +98,7 @@ Guarda o teu ficheiro ao lado de servidor-loja.ts (a pasta 04-Cliente-e-Web-APIs
 
 **Nível:** Intermédio
 
-Pede /api/linhas.ndjson ao servidor local e divide o corpo em dois ramos com tee(). Num ramo, conta as linhas e os caracteres com TextDecoderStream, sem juntar o texto todo. No outro, comprime com CompressionStream("gzip") e escreve o resultado num ficheiro linhas.ndjson.gz numa pasta temporária (mkdtemp). Mostra o número de linhas, o de caracteres e o tamanho do ficheiro comprimido. Depois confirma que o ficheiro começa pelos bytes 1f 8b, descomprime-o com DecompressionStream e verifica que o texto tem o mesmo número de caracteres e que a primeira linha é o Romance Policial. Descarrega ainda /api/relatorio.csv com Bun.write e confirma que o valor devolvido é igual ao tamanho do ficheiro. Apaga a pasta temporária no fim. Sugestão: se o Bun.write com uma Response feita a partir de um stream teu não terminar, escreve com file.writer().
+Pede /api/linhas.ndjson ao servidor local e divide o corpo em dois ramos com tee(). Num ramo, conta as linhas e os caracteres com TextDecoderStream, sem juntar o texto todo. No outro, comprime com CompressionStream("gzip") e escreve o resultado num ficheiro linhas.ndjson.gz numa pasta temporária (mkdtemp). Mostra o número de linhas, o de caracteres e o tamanho do ficheiro comprimido. Depois confirma que o ficheiro começa pelos bytes 1f 8b, descomprime-o com DecompressionStream e verifica que o texto tem o mesmo número de caracteres e que a primeira linha é o Romance Policial. Descarrega ainda /api/relatorio.csv com Bun.write e confirma que o valor devolvido é igual ao tamanho do ficheiro. Apaga a pasta temporária no fim. Sugestão: no Bun 1.5.0 o Bun.write aceita o stream comprimido diretamente; numa versão anterior em que não termine, escreve com file.writer().
 
 ### Exercício 15 · Cliente WebSocket que reconecta
 
@@ -311,3 +311,56 @@ Parte 1: escreve em bytes, sem ferramentas, um módulo WebAssembly que exporta i
 Constrói a API da loja só com o que o Bun traz, seguindo o módulo 12: SQLite com bun:sqlite, as cinco rotas com transação para criar encomendas, a documentação OpenAPI com Swagger UI gerada da mesma tabela de rotas, segurança básica, pelo menos 15 testes com cobertura e um executável único. A pasta não pode ter node_modules.
 
 **PRATICAR:** faz o projeto por fases e usa a grelha do módulo 12 e a consulta rápida do módulo 14.
+
+## Módulo 16 · Novidades do Bun 1.5
+
+### Exercício 46 · Verificar os tipos da loja
+
+**Nível:** Iniciante
+
+Copia a pasta exemplos do módulo 16 para fora do curso e corre bun install. (a) Corre bun src/erros.ts e depois bun check, e explica porque é que o primeiro comando dá um resultado e o segundo dá três erros. (b) Corrige os três erros sem usar any, @ts-ignore nem o operador !, até o bun check responder ✓ No type errors. O programa deve continuar a imprimir o mesmo que antes. (c) Acrescenta ao package.json um script start que só corre o relatório (src/relatorio.ts 30) se os tipos estiverem certos, e explica porque não deves chamar check ao script de verificação. (d) Corre duas vezes bun check -i --timing e diz que ficheiro apareceu na pasta e porque deve ir para o .gitignore.
+
+### Exercício 47 · Linter, formatador e gancho de pre-commit
+
+**Nível:** Intermédio
+
+Na mesma pasta: (a) corre bun lint src/carrinho.ts src/carrinho.test.ts e faz uma tabela com cada problema (ficheiro, linha, regra, erro ou aviso, e o que está mal). (b) Corrige os erros à mão, deixa o --fix tratar do que souber, e volta a correr até não haver problemas. (c) Cria no bunfig.toml as regras "no-console" = "warn" e "eqeqeq" = ["error", "smart"] e a opção semi = false do formatador. Escreve um src/args.ts com uma comparação Bun.argv[2] == null e outra Bun.argv[2] == "0", corre bun lint e explica porque só uma das duas é erro. (d) Num repositório de Git temporário, instala um gancho de pre-commit com bun lint --staged --fix && bun fmt --staged e mostra que um commit do src/stock.ts entra formatado e que um commit com o ciclo errado do carrinho é recusado.
+
+### Exercício 48 · O relatório em código máquina
+
+**Nível:** Intermédio
+
+(a) Constrói o src/relatorio.ts de quatro formas (bun build --compile, bun build --compile --trim, bun compile e bun compile --trim) e faz uma tabela com o tamanho de cada executável e o tempo médio de 20 arranques, comparado com bun src/relatorio.ts. (b) Explica, em três ou quatro frases, o que muda entre o bun build --compile e o bun compile. (c) Compila o src/config.ts com bun compile, copia o executável para outra pasta com um .env que tenha LOJA_MOEDA=EUR e faz com que funcione lá sem a pasta dados nem o código-fonte. (d) Tenta compilar o src/erros.ts original e explica o resultado.
+
+### Exercício 49 · Migrar uma suite de testes da 1.4 para a 1.5
+
+**Nível:** Avançado
+
+Cria src/stock-api.ts com um contador exportado (export let reservas = 0) e uma função async reservar(id, qtd) que espera 5 ms com Bun.sleep, procura o produto (erro «produto N inexistente» se não existir, erro «stock insuficiente» se não houver stock), soma 1 a reservas e devolve o stock que sobra. Cria src/notificar.ts com enviarEmail(para, texto), que lança sempre um erro («sem servidor de email nos testes»), e src/encomenda.ts com encomendar(id, qtd, email), que reserva e chama enviarEmail(email, "Reservado. Restam N."). Depois escreve este teste, tal como seria escrito para a 1.4, num ficheiro src/legado.test.ts:
+
+    import { test, expect, vi } from "vitest";
+    import { reservar, reservas } from "./stock-api";
+    import { encomendar } from "./encomenda";
+
+    const enviarEmail = vi.fn(() => true);
+    vi.mock("./notificar", () => ({ enviarEmail }));
+
+    test("reserva e rejeita", () => {
+      expect(reservar(10, 5)).resolves.toBe(195);
+      expect(reservar(99, 1)).rejects.toThrow("inexistente");
+      expect(reservas).toBe(1);
+    });
+
+    test("encomenda envia email", async () => {
+      await encomendar(1, 2, "ana.ribeiro@exemplo.pt");
+      expect(enviarEmail).toHaveBeenCalledWith("ana.ribeiro@exemplo.pt", "Reservado. Restam 38.");
+    });
+
+    test("callback antigo", (done) => {
+      setTimeout(() => {
+        expect(1 + 1).toBe(3);
+        done();
+      }, 5);
+    });
+
+Corre-o com o Bun 1.5 e corrige um problema de cada vez, explicando cada um. Repara bem no terceiro teste: a asserção está errada de propósito. Usa também o bun check e o bun lint --type-aware e diz o que cada um encontra. No fim os três testes devem passar e a asserção do temporizador tem de correr mesmo.

@@ -1,0 +1,12 @@
+{
+  "name": "loja-bun-15",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "typecheck": "bun check",
+    "relatorio": "bun src/relatorio.ts"
+  },
+  "devDependencies": {
+    "@types/bun": "1.5.0"
+  }
+}

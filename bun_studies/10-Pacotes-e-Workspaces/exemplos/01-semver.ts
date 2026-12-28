@@ -1,4 +1,4 @@
-// Intervalos semver: o que ^, ~ e versões exatas aceitam (Bun.semver, Bun 1.4.0).
+// Intervalos semver: o que ^, ~ e versões exatas aceitam (Bun.semver, Bun 1.5.0).
 const casos: [string, string][] = [
   ["^1.2.3", "1.9.0"],
   ["^1.2.3", "2.0.0"],

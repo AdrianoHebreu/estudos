@@ -9,7 +9,7 @@ await redis.set("est:produto:3:nome", "Atlas Mundial");
 console.log("get:", await redis.get("est:produto:3:nome"));
 console.log("get de chave que não existe:", await redis.get("est:nao-existe"));
 console.log("exists:", await redis.exists("est:produto:3:nome"), await redis.exists("est:nao-existe"));
-console.log("getBuffer:", await redis.getBuffer("est:produto:3:nome"));
+console.log("getBuffer:", await redis.getBuffer("est:produto:3:nome")); // obsoleto na 1.5.0: redis.get(chave, { buffer: true })
 
 await redis.set("est:stock:3", 10); // o número é enviado como texto
 console.log("incr/decr/incrby:", await redis.incr("est:stock:3"), await redis.decr("est:stock:3"), await redis.incrby("est:stock:3", 5));

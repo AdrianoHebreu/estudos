@@ -21,8 +21,8 @@ try {
   await Bun.write(join(pasta, "export.ndjson.zst"), Bun.zstdCompressSync(bytes, { level: 6 }));
 
   // 2. Em streaming, sem carregar o ficheiro todo (útil para exports grandes).
-  // Atenção (Bun 1.4.0 no Windows): Bun.write(destino, new Response(stream)) ficou pendurado nos meus testes,
-  // por isso escreve-se com o FileSink (writer) lendo o stream pedaço a pedaço.
+  // Na 1.4.0, no Windows, Bun.write(destino, new Response(stream)) ficava pendurado; na 1.5.0 já funciona.
+  // O FileSink (writer), lendo o stream pedaço a pedaço, funciona nas duas versões.
   const escritor = Bun.file(join(pasta, "export-stream.ndjson.gz")).writer();
   const leitor = Bun.file(join(pasta, "export.ndjson")).stream().pipeThrough(new CompressionStream("gzip")).getReader();
   for (;;) {

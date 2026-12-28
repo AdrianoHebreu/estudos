@@ -4,5 +4,5 @@ coverage = true
 coverageReporter = ["text", "lcov"]
 coverageDir = "saida"
 coverageSkipTestFiles = true
-# o limite aplica-se a CADA ficheiro (1.4.0), não ao total
+# o limite aplica-se a CADA ficheiro (1.4.0 e 1.5.0), não ao total
 coverageThreshold = { lines = 0.85, functions = 0.85 }

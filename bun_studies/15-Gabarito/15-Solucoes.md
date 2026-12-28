@@ -1,6 +1,6 @@
 # 15 Soluções e critérios
 
-Soluções dos exercícios do módulo 13. Todas foram executadas durante a escrita do curso e os resultados mostrados são reais. Há sempre mais de uma solução correta: compara o comportamento, não o código.
+Soluções dos exercícios do módulo 13. Todas foram executadas durante a escrita do curso com o Bun 1.4.0, e a maioria voltou a ser executada com o Bun 1.5.0 na revisão de dezembro de 2026. Não foram reexecutadas as partes que precisam de PostgreSQL, MySQL, Redis ou S3, nem as soluções 2, 3, 4 e 12 (os comportamentos de que dependem foram confirmados nos exemplos das aulas). Os resultados mostrados são reais. Há sempre mais de uma solução correta: compara o comportamento, não o código.
 
 ## Módulo 01 · Runtime e TypeScript
 
@@ -39,6 +39,8 @@ Ficheiros: produtos.ts (os 10 produtos num array, o argumento lido com Number(Bu
     (código 2)
 
 Respostas: o bun run check imprime a mensagem de erro (stderr), o Bun acrescenta error: script "check" exited with code 1 e termina com 1. O precheck correu sozinho antes do check (prefixo pre). Com --silent desaparecem as linhas que começam por $ (o comando que o Bun anuncia), mas a saída do programa mantém-se. O código do programa passou intacto para o bun run.
+
+No Bun 1.5.0 existe também o comando embutido bun check (verificação de tipos, módulo 16), mas um script do package.json com o mesmo nome tem prioridade: bun check, sem o run, correu o precheck e o teu script, com a mesma saída e o código 1 (executado). Para correres o verificador de tipos num projeto assim, usa bun check --no-script.
 
 ### Exercício 2
 
@@ -203,7 +205,7 @@ Saída:
     no backup: [ "dados/clientes.sql", "dados/produtos.sql", "extra/.oculto.sql" ]
     sizes iguais: true
 
-Sem dot o scan ignora o ficheiro que começa por ponto. O Bun.write cria as subpastas do backup sozinho. As cópias têm o tamanho certo porque copiámos ficheiros inteiros (o caso do slice tem a armadilha descrita na aula).
+Sem dot o scan ignora o ficheiro que começa por ponto. O Bun.write cria as subpastas do backup sozinho. As cópias têm o tamanho certo; no Bun 1.5.0 o Bun.write de um BunFile devolve também os bytes copiados (no 1.4.0, no Windows, devolvia 0; ver a aula).
 
 ### Exercício 7
 
@@ -239,7 +241,7 @@ Saída:
     apanhado: ShellError 1
     limpo: true
 
-Cada valor interpolado é um único argumento e o Bun escapa-o: o ponto e vírgula e o rm fazem parte do nome do ficheiro, não são comandos. Repara que o texto acentuado e os nomes vão por interpolação, o que também evita o problema dos acentos no texto literal do shell no Windows. Nota: os comandos mkdir, echo, ls, cat e rm são todos embutidos do Bun.
+Cada valor interpolado é um único argumento e o Bun escapa-o: o ponto e vírgula e o rm fazem parte do nome do ficheiro, não são comandos. Repara que o texto acentuado e os nomes vão por interpolação: é o hábito mais seguro, e no Bun 1.4.0 era também a forma de evitar os acentos estragados no texto literal do shell no Windows (no 1.5.0 o literal já sai certo). Nota: os comandos mkdir, echo, ls, cat e rm são todos embutidos do Bun.
 
 ### Exercício 8
 
@@ -501,16 +503,16 @@ Com o teste original (sem /clientes na lista) a execução dá 22 pass e 1 fail:
     }
     await server.stop(true);
 
-Saída (executado com bun 1.4.0, ao lado de servidor-loja.ts):
+Saída (executado com bun 1.5.0, ao lado de servidor-loja.ts):
 
     2 produtos encontrados
     Candeeiro de Mesa       22.00 €   15
     Caneca de Cerâmica       6.50 €  200
     valor em stock: 1630.00 €
     erro apanhado: HTTP 404 em /api/produtos/99
-    sem servidor: TypeError ConnectionRefused
+    sem servidor: TypeError ECONNREFUSED
 
-A função obter lança quando r.ok é falso e devolve também o cabeçalho X-Total-Count. O dinheiro é somado em cêntimos inteiros (Math.round(preco * 100)). Sem servidor, o fetch rejeita com TypeError; na 1.4.0 o code é ConnectionRefused (e não ECONNREFUSED, como diz a documentação).
+A função obter lança quando r.ok é falso e devolve também o cabeçalho X-Total-Count. O dinheiro é somado em cêntimos inteiros (Math.round(preco * 100)). Sem servidor, o fetch rejeita com TypeError e code ECONNREFUSED, como diz a documentação; no 1.4.0 o code era ConnectionRefused.
 
 ### Exercício 14
 
@@ -541,16 +543,9 @@ A função obter lança quando r.ok é falso e devolve também o cabeçalho X-To
     })();
 
     const destino = join(pasta, "linhas.ndjson.gz");
-    // Bun.write(destino, new Response(stream criado em JS)) fica pendurado no Bun 1.4.0 (Windows):
-    // por isso escrevo com o FileSink (file.writer()).
-    let bytesGz = 0;
-    const escrever = (async () => {
-      const w = Bun.file(destino).writer();
-      for await (const pedaco of paraComprimir.pipeThrough(new CompressionStream("gzip"))) w.write(pedaco);
-      await w.end();
-      bytesGz = Bun.file(destino).size; // o valor devolvido por end() foi 0 aqui
-    })();
-    await Promise.all([contar, escrever]);
+    // O Bun.write grava o stream comprimido em fluxo e devolve os bytes escritos
+    const escrever = Bun.write(destino, paraComprimir.pipeThrough(new CompressionStream("gzip")));
+    const [, bytesGz] = await Promise.all([contar, escrever]);
     console.log(`linhas: ${linhas}, texto: ${bruto} caracteres, gzip: ${bytesGz} bytes`);
 
     // 2. Verifica o ficheiro: magic number e ida e volta
@@ -570,15 +565,17 @@ A função obter lança quando r.ok é falso e devolve também o cabeçalho X-To
     await rm(pasta, { recursive: true, force: true });
     await server.stop(true);
 
-Saída (executado com bun 1.4.0, ao lado de servidor-loja.ts):
+Saída (executado com bun 1.5.0, ao lado de servidor-loja.ts):
 
-    linhas: 10, texto: 755 caracteres, gzip: 306 bytes
+    linhas: 10, texto: 755 caracteres, gzip: 305 bytes
     magic: 1f 8b
     descomprimido: 755 caracteres, linhas: 10 | igual: true
     primeira linha: Romance Policial
     csv: 341 bytes = 341 bytes no disco
 
-O tee() divide o corpo em dois ramos que avançam ao ritmo do mais lento: um conta linhas, o outro comprime. A escrita usa o FileSink porque, na 1.4.0 no Windows, Bun.write(destino, new Response(stream criado em JS)) ficou pendurado em todos os testes que fiz, e Bun.write(destino, stream) escreveu o texto [object ReadableStream]. O valor devolvido por w.end() foi 0, por isso o tamanho vem de Bun.file(destino).size. O Bun.write com a Response de um fetch funciona (341 bytes).
+O tee() divide o corpo em dois ramos que avançam ao ritmo do mais lento: um conta linhas, o outro comprime. No Bun 1.5.0 o Bun.write aceita o stream diretamente e devolve os bytes escritos (305). O tamanho do gzip pode variar de versão para versão: no 1.4.0 deu 306. O Bun.write com a Response de um fetch também funciona (341 bytes).
+
+**NOTA:** no Bun 1.4.0, no Windows, Bun.write(destino, stream) escrevia o texto [object ReadableStream], e com uma Response feita sobre um stream teu ficava pendurado. A solução escrita para essa versão usava um FileSink: const w = Bun.file(destino).writer(), um for await com w.write(pedaco) sobre o stream comprimido e await w.end(), lendo o tamanho com Bun.file(destino).size. Continua a funcionar.
 
 ### Exercício 15
 
@@ -641,17 +638,17 @@ O tee() divide o corpo em dois ramos que avançam ao ritmo do mais lento: um con
     await Bun.sleep(50);
     await server.stop(true);
 
-Saída (executado com bun 1.4.0, ao lado de servidor-loja.ts):
+Saída (executado com bun 1.5.0, ao lado de servidor-loja.ts):
 
     caiu (1011 queda simulada); nova tentativa em 50 ms
     ligações: 2
-    [ "bem-vindo à loja", "eco: encomenda 1", "bem-vindo à loja",
-      "eco: encomenda 2", "eco: encomenda 3"
-    ]
-    caiu (1006 Failed to connect); nova tentativa em 50 ms
-    caiu (1006 Failed to connect); nova tentativa em 100 ms
-    caiu (1006 Failed to connect); nova tentativa em 200 ms
+    [ "bem-vindo à loja", "eco: encomenda 1", "bem-vindo à loja", "eco: encomenda 2", "eco: encomenda 3" ]
+    caiu (1006 ); nova tentativa em 50 ms
+    caiu (1006 ); nova tentativa em 100 ms
+    caiu (1006 ); nova tentativa em 200 ms
     desisti após 3 tentativas
+
+No 1.5.0 o close de uma ligação falhada traz o código 1006 com o motivo vazio (no 1.4.0 o motivo era Failed to connect); a causa está no evento error, em ev.error.code (ECONNREFUSED, ver a aula). O fechar() passa o código 1000 de propósito: um close() sem código daria 1005 nos dois lados.
 
 A fila guarda as mensagens enquanto readyState não é OPEN e esvazia-se no evento open. Atenção à janela entre o servidor fechar e o cliente receber o close: uma mensagem enviada nesse intervalo vai para um socket morto e perde-se (sem o sleep de 20 ms, a encomenda 2 perdeu-se). Para garantias a sério é preciso confirmação (ack) de cada mensagem. A espera duplica a cada falha (50, 100, 200 ms) e o contador repõe-se no open.
 
@@ -711,7 +708,7 @@ A fila guarda as mensagens enquanto readyState não é OPEN e esvazia-se no even
     console.log(await local.text());
     await server.stop(true);
 
-Saída (executado com bun 1.4.0, ao lado de servidor-loja.ts):
+Saída (executado com bun 1.5.0, ao lado de servidor-loja.ts):
 
     <!doctype html>
     <html><head><title>Catálogo</title></head>
@@ -764,7 +761,7 @@ Ficheiro relatorio.ts (o loja.sql copiado para a mesma pasta):
         console.log(e.name, e.code, e.errno, e.message);
     }
 
-Saída real (bun run ex17.ts):
+Saída real (bun run ex17.ts, Bun 1.5.0):
 
     Bruno Costa     3   296.69
     Diogo Pires     2   192.50
@@ -772,10 +769,10 @@ Saída real (bun run ex17.ts):
     Carla Mendes    1   158.90
     Eva Martins     1    47.50
     Filipe Lopes    1    35.00
-    sem prefixo: 0 linhas
+    sem prefixo: 6 linhas
     SQLiteError SQLITE_ERROR 1 no such table: clientess
 
-O parâmetro nomeado leva o prefixo na chave ($excluir): sem ele o parâmetro fica NULL e o relatório vem vazio, sem erro. O dinheiro soma-se em cêntimos inteiros e só se divide por 100 à saída.
+Na 1.5.0 a chave do parâmetro nomeado pode levar o prefixo ($excluir) ou não (excluir): as duas formas dão as mesmas 6 linhas. Na 1.4.0, sem o prefixo, o parâmetro ficava NULL e o relatório vinha vazio (0 linhas), sem erro. O dinheiro soma-se em cêntimos inteiros e só se divide por 100 à saída.
 
 ### Exercício 18
 
@@ -1493,17 +1490,17 @@ Ficheiro ex28.ts:
     const larg = Math.max(...produtos.map((p) => Bun.stringWidth(p.nome)));
     for (const p of produtos.slice(0, 3)) console.log(p.nome + " ".repeat(larg - Bun.stringWidth(p.nome)) + " | " + p.preco.toFixed(2).padStart(6));
 
-    bun ex28.ts
+    bun ex28.ts   (Bun 1.5.0)
     ida e volta json  true
     ida e volta yaml  true
     ida e volta toml  true
     ┌───┬──────────────────┬───────┬──────┬──────┬────────┬─────────────────┐
     │   │ formato          │ bytes │ gzip │ zstd │ gzip % │ largura_1_linha │
     ├───┼──────────────────┼───────┼──────┼──────┼────────┼─────────────────┤
-    │ 0 │ json             │ 875   │ 343  │ 365  │ 39     │ 871             │
-    │ 1 │ json (indentado) │ 1468  │ 381  │ 408  │ 26     │ 1               │
-    │ 2 │ yaml             │ 985   │ 340  │ 353  │ 35     │ 12              │
-    │ 3 │ toml             │ 1007  │ 345  │ 363  │ 34     │ 14              │
+    │ 0 │ json             │ 875   │ 341  │ 353  │ 39     │ 871             │
+    │ 1 │ json (indentado) │ 1468  │ 381  │ 390  │ 26     │ 1               │
+    │ 2 │ yaml             │ 983   │ 334  │ 344  │ 34     │ 11              │
+    │ 3 │ toml             │ 1007  │ 341  │ 354  │ 34     │ 14              │
     └───┴──────────────────┴───────┴──────┴──────┴────────┴─────────────────┘
 
     toml (começo):
@@ -1527,7 +1524,7 @@ Ficheiro ex28.ts:
     Livro de Receitas       |  18.50
     Atlas Mundial           |  29.99
 
-O YAML e o TOML recuperaram os dados exatamente (deepEquals em modo estrito). O JSON indentado é o maior em bruto mas é o que mais ganha com o gzip (26 por cento do tamanho), e depois de comprimidos os quatro ficam em torno de 340 a 410 bytes: com ficheiros tão pequenos o zstd não ganha ao gzip. O TOML exige um objeto na raiz e escreve as listas de objetos como secções [[produtos]]. A largura da primeira linha mostra que o JSON compacto tem uma única linha de 871 colunas.
+O YAML e o TOML recuperaram os dados exatamente (deepEquals em modo estrito). O JSON indentado é o maior em bruto mas é o que mais ganha com o gzip (26 por cento do tamanho), e depois de comprimidos os quatro ficam em torno de 330 a 390 bytes: com ficheiros tão pequenos o zstd não ganha ao gzip. Os tamanhos comprimidos são da 1.5.0, cujos codificadores dão bytes diferentes dos da 1.4.0 (343 e 365 bytes no JSON compacto, por exemplo); na 1.4.0 o YAML também deixava um espaço no fim de linhas como categorias:, por isso tinha 985 bytes e a primeira linha 12 colunas. O TOML exige um objeto na raiz e escreve as listas de objetos como secções [[produtos]]. A largura da primeira linha mostra que o JSON compacto tem uma única linha de 871 colunas.
 
 ## Módulo 08 · Testes nativos
 
@@ -1566,19 +1563,19 @@ Ficheiros desconto.ts e desconto.test.ts (numa pasta ex/ ao lado de src/, para o
       });
     });
 
-Saída real (bun test desconto e bun test --coverage desconto, a partir de exemplos/):
+Saída real (bun test desconto e bun test --coverage desconto, a partir de exemplos/, Bun 1.5.0):
 
      12 pass
      0 fail
      12 expect() calls
-    Ran 12 tests across 1 file. [17.00ms]
+    Ran 12 tests across 1 file. [19.00ms]
 
     File            | % Funcs | % Lines | Uncovered Line #s
-    All files       |   62.50 |   52.78 |
+    All files       |   62.50 |   68.18 |
      ex\desconto.ts |  100.00 |  100.00 |
-     src\calculo.ts |   25.00 |    5.56 | 1-17
+     src\calculo.ts |   25.00 |   36.36 | 12-13,16-18,21-22
 
-O desconto.ts fica com 100 por cento; o src/calculo.ts aparece com pouco porque este teste só usa o arredondar. Usei toBeCloseTo porque os valores passam por multiplicações em vírgula flutuante (49 vezes 6.50 vezes 0.95 dá 302.575, que arredonda para 302.58): a tolerância de duas casas evita que o teste dependa do último bit. Num dinheiro já arredondado, toBe também serve.
+O desconto.ts fica com 100 por cento; o src/calculo.ts aparece com pouco porque este teste só usa o arredondar. (Na 1.4.0, que contava as linhas de outra forma, o calculo.ts dava 5,56 por cento de linhas, com 1-17 por cobrir.) Usei toBeCloseTo porque os valores passam por multiplicações em vírgula flutuante (49 vezes 6.50 vezes 0.95 dá 302.575, que arredonda para 302.58): a tolerância de duas casas evita que o teste dependa do último bit. Num dinheiro já arredondado, toBe também serve.
 
 ### Exercício 30
 
@@ -1741,7 +1738,7 @@ Saída real (bun run ex/ci.ts 01-calc 06-tempo; depois ./bug-real/bug.ts; depois
 
     sem relatório (código 1): o bun test falhou antes de escrever o XML    (código de saída 1)
 
-O código de saída vem do process do bun test (proc.exited) e é o que o CI usa para decidir. O XML é mais fiável do que o texto porque tem um formato estável e documentado (atributos tests, failures e skipped, um testcase por teste), enquanto a saída de consola muda com a versão, com a cor e com o facto de estar ou não num terminal: na 1.4.0, com a saída redirecionada, nem sequer lista os testes que passam. Os nomes com acentos vieram intactos. Quando o XML não existe, o código do bun test (1) é o sinal certo.
+O código de saída vem do process do bun test (proc.exited) e é o que o CI usa para decidir. O XML é mais fiável do que o texto porque tem um formato estável e documentado (atributos tests, failures e skipped, um testcase por teste), enquanto a saída de consola muda com a versão, com a cor e com o ambiente: na 1.4.0, com a saída redirecionada, nem sequer listava os testes que passam, e na 1.5.0 lista-os, mas volta a escondê-los quando deteta que corre dentro de um agente de IA (variáveis como CLAUDECODE). Reexecutei o ci.ts na 1.5.0 com os mesmos três resultados. Os nomes com acentos vieram intactos. Quando o XML não existe, o código do bun test (1) é o sinal certo.
 
 ## Módulo 09 · Bundler e executáveis
 
@@ -1778,16 +1775,17 @@ Ficheiro pacote.ts (corre com bun pacote.ts, sem escrever nada em disco: tudo em
       const mapa = r.outputs.find((o) => o.kind === "sourcemap");
       console.log(nome.padEnd(20), String(js.size).padStart(4), "bytes de JS |",
         mapa ? mapa.size + " bytes de mapa" : "sem mapa",
-        "| semIva no pacote?", codigo.includes("semIva"), "| 0.23 colado?", codigo.includes("0.23"));
+        // ".23" e não "0.23": o minify da 1.5.0 escreve o número sem o zero à esquerda
+        "| semIva no pacote?", codigo.includes("semIva"), "| 0.23 colado?", codigo.includes(".23"));
     }
 
-Saída real (Bun 1.4.0):
+Saída real (Bun 1.5.0):
 
-    desenvolvimento       359 bytes de JS | sem mapa | semIva no pacote? false | 0.23 colado? false
+    desenvolvimento       198 bytes de JS | sem mapa | semIva no pacote? false | 0.23 colado? false
     minify                113 bytes de JS | sem mapa | semIva no pacote? false | 0.23 colado? false
-    minify+define+mapa    155 bytes de JS | 796 bytes de mapa | semIva no pacote? false | 0.23 colado? true
+    minify+define+mapa    154 bytes de JS | 861 bytes de mapa | semIva no pacote? false | 0.23 colado? true
 
-O tree shaking tirou a semIva em todas as variantes (ninguém a importa). O define só aparece na terceira. O JavaScript da terceira é maior (155 contra 113 bytes) apesar de ter o mesmo minify: o define troca TAXA_IVA por 0.23 (4 carateres a menos), mas o sourcemap externo acrescenta ao fim do ficheiro uma linha de comentário //# debugId=... (cerca de 50 carateres), e o mapa em si fica num ficheiro à parte (796 bytes).
+O tree shaking tirou a semIva em todas as variantes (ninguém a importa). O define só aparece na terceira. O JavaScript da terceira é maior (154 contra 113 bytes) apesar de ter o mesmo minify: o define troca TAXA_IVA por .23 (5 carateres a menos), mas o sourcemap externo acrescenta ao fim do ficheiro uma linha de comentário //# debugId=... (cerca de 50 carateres), e o mapa em si fica num ficheiro à parte (861 bytes). O código minificado da terceira é function n(r,e){return Math.round(r*(1+e)*100)/100}var o=[12.9,6.5,49.9];console.log(o.map((r)=>n(r,.23)));, seguido do comentário. **NOTA:** na 1.4.0 o minify escrevia 0.23, e a verificação com includes("0.23") dava true; na 1.5.0 essa mesma verificação dá false, embora o valor lá esteja. Na 1.4.0 a primeira variante tinha 359 bytes e o mapa 796.
 
 ### Exercício 34
 
@@ -1867,7 +1865,7 @@ Quatro ficheiros numa pasta ex34/ ao lado de 00-Introducao/ (o plugin lê ../00-
 
 Saída real (bun corrida.ts; encurtei as listas de objetos, mostro só o princípio de cada):
 
-    build: true entry-point 8465B
+    build: true entry-point 8473B
     --- resultado do pacote
     tabelas no esquema: categorias, clientes, produtos, encomendas, linhas_encomenda
     -- stock-baixo: SELECT nome, stock FROM produtos WHERE stock < 50 ORDER BY stock;
@@ -1879,7 +1877,7 @@ Saída real (bun corrida.ts; encurtei as listas de objetos, mostro só o princí
     tabelas no esquema: categorias, clientes, produtos, encomendas, linhas_encomenda
     -- stock-baixo: ... (as mesmas duas consultas e os mesmos resultados)
 
-Sem a linha do if (versão ingénua do plugin, que reclama todos os .sql), o import do loja.sql com type text passou a ser o array de consultas e o bun:sqlite falhou: error: Expected SQL string, em at run (bun:sqlite). A primeira correção que tentei foi devolver undefined para os ficheiros que não são meus: funcionou no Bun.build, mas no runtime a 1.4.0 respondeu error: Expected module mock to return an object. A segunda foi devolver loader text, que o runtime também recusou (Expected loader to be one of "js", "jsx", "object", "ts", "tsx", "toml", "yaml", "json", "xml", or "md"). Devolver um módulo JavaScript com o texto (loader js) serve nos dois. O pacote tem 8465 bytes porque leva dentro o texto do loja.sql.
+Sem a linha do if (versão ingénua do plugin, que reclama todos os .sql), o import do loja.sql com type text passou a ser o array de consultas e o bun:sqlite falhou: error: Expected SQL string, em at run (bun:sqlite). Há três formas de deixar os outros .sql em paz, e na 1.5.0 as três funcionaram no Bun.build e no runtime: devolver undefined (o Bun carrega o ficheiro como faria sem o plugin), devolver { contents: texto, loader: "text" }, ou devolver um módulo JavaScript com o texto (loader js), que é o que a solução faz. **NOTA:** na 1.4.0 só a última servia nos dois modos: o runtime respondia error: Expected module mock to return an object ao undefined e recusava o loader text. O pacote tem 8473 bytes porque leva dentro o texto do loja.sql.
 
 ### Exercício 35
 
@@ -1926,7 +1924,7 @@ Ficheiros loja-cli.ts e ajuda.txt (numa pasta ex35/ ao lado de 00-Introducao/).
 Compilar e correr (a partir da pasta ex35/, com a saída numa pasta temporária minha):
 
     bun build --compile --minify loja-cli.ts --outfile=SAIDA/loja-cli.exe
-    tamanho: 88824832 bytes
+    tamanho: 162570240 bytes
 
     > loja-cli.exe produtos --categoria 3          (código de saída 0)
     ┌───┬────┬─────────────────────┬───────┬───────┐
@@ -1949,7 +1947,7 @@ Compilar e correr (a partir da pasta ex35/, com a saída numa pasta temporária 
          loja-cli encomenda ID
     variável de ambiente: LOJA_FORMATO=json (por omissão: tabela)
 
-Corri o executável a partir de uma pasta vazia (cd para outra pasta e ../ex35/loja-cli.exe produtos --categoria 2) e listou os produtos 4, 5 e 6 (os da categoria 2), por isso o loja.sql e o ajuda.txt estão mesmo lá dentro. O executável tem 88824832 bytes, 1112 a menos do que o bun.exe do anfitrião (88825944): o teu código e o texto do loja.sql não o tornaram maior do que o próprio Bun.
+Corri o executável a partir de uma pasta vazia (cd para outra pasta e ../ex35/loja-cli.exe produtos --categoria 2) e listou os produtos 4, 5 e 6 (os da categoria 2), por isso o loja.sql e o ajuda.txt estão mesmo lá dentro, e também correu com o ambiente vazio (env -i). Com o Bun 1.5.0, o executável tem 162570240 bytes, 7080 a mais do que o bun.exe do anfitrião (162563160): quase tudo é o próprio Bun, e o teu código e o texto do loja.sql são uns poucos KB. Para um ficheiro menor, o --trim (módulo 09) tira as partes do Bun que o programa não usa. **NOTA:** na 1.4.0 o mesmo executável tinha 88824832 bytes, porque o bun.exe era muito menor (ver módulo 16).
 
 ### Exercício 36
 
@@ -2004,16 +2002,16 @@ O index.html tem um link para montra.css e um script de módulo para montra.ts. 
     bun build --compile --minify servidor.ts --outfile=SAIDA/montra.exe
     bun verificar.ts SAIDA/montra.exe
 
-    pid 37356 | executável: 88826368 bytes
+    pid 29776 | executável: 162570752 bytes
     montra em http://127.0.0.1:35092/
-    /chunk-y74v3e6z.css 200 text/css;charset=utf-8 60 bytes
-    /chunk-td7583sv.js 200 text/javascript;charset=utf-8 299 bytes
-      JS: document.querySelector("#rodape").textContent=`Pacote de ${"2026-11-23T09:06:14.650Z"}; o loja.sql tem 10 produtos.`;var ...
+    /chunk-nt1bsd62.css 200 text/css;charset=utf-8 64 bytes
+    /chunk-gm8j2kp8.js 200 text/javascript;charset=utf-8 299 bytes
+      JS: document.querySelector("#rodape").textContent=`Pacote de ${"2026-12-28T12:52:29.683Z"}; o loja.sql tem 10 produtos.`;var ...
     /api/produtos: 10 produtos
-    /api/versao: {"compiladoEm":"2026-11-23T09:06:14.638Z"}
-    terminado o pid 37356
+    /api/versao: {"compiladoEm":"2026-12-28T12:52:29.681Z"}
+    terminado o pid 29776
 
-As duas macros já estavam resolvidas no JavaScript servido (a data e o 10 estão escritos no código, e o import com type macro desapareceu). O valor de /api/versao é o mesmo em todas as execuções do mesmo executável porque a macro correu uma vez, durante a build: o que ficou no .exe foi a cadeia de texto da data e não a chamada à função (corri o verificar.ts duas vezes, com dois processos diferentes, e vi as duas vezes 2026-11-23T09:06:14.638Z; a data do rodapé, 09:06:14.650, é de outra chamada da macro, na mesma build, 12 ms depois). Depois terminei só esse PID e o netstat não mostrou nenhuma porta 35090 a 35099 em escuta. Não abri um browser: o desenho da página e o fetch do cliente não foram testados, só os ficheiros servidos.
+As duas macros já estavam resolvidas no JavaScript servido (a data e o 10 estão escritos no código, e o import com type macro desapareceu). O valor de /api/versao é o mesmo em todas as execuções do mesmo executável porque a macro correu uma vez, durante a build: o que ficou no .exe foi a cadeia de texto da data e não a chamada à função (corri o verificar.ts duas vezes, com dois processos diferentes, e vi as duas vezes 2026-12-28T12:52:29.681Z; a data do rodapé, 12:52:29.683, é de outra chamada da macro, na mesma build, 2 ms depois). Depois terminei só esse PID e o netstat não mostrou a porta em escuta. Na verificação com o Bun 1.5.0 usei a porta 4392 em vez da 35092; o resto da saída é o que vês acima. Na 1.5.0 as macros correm numa thread à parte (módulo 09), e a produtosNoSql, que lê o loja.sql a partir de import.meta.dir, continuou a funcionar. Não abri um browser: o desenho da página e o fetch do cliente não foram testados, só os ficheiros servidos.
 
 ## Módulo 10 · Pacotes e workspaces
 
@@ -2408,3 +2406,122 @@ O projeto é aberto, por isso não há uma solução única. Usa a grelha do mó
 | Testes e executável | Pelo menos 15 testes com cobertura e um executável que corre sozinho | Sem teste que falhe de propósito, ou executável nunca experimentado |
 
 **DICA:** pede a um colega que corra, teste e construa o projeto só com o README.
+
+## Módulo 16 · Novidades do Bun 1.5
+
+### Exercício 46
+
+(a) O bun run apaga os tipos sem os verificar, por isso o programa correu e imprimiu Romance Policial 15.87 200: o comIva("12.90") recebeu um texto e a multiplicação converteu-o em número. O bun check lê os tipos e encontrou TS2322 (produtos[0] pode ser undefined, porque o tsconfig.json liga noUncheckedIndexedAccess), TS2345 (string onde se pede number) e TS18048 (find pode devolver undefined).
+
+(b) Uma correção possível:
+
+    import { produtos, comIva, type Produto } from "./produtos";
+
+    const primeiro: Produto | undefined = produtos[0];
+    const preco: number = comIva(12.9);
+    const caneca = produtos.find((p) => p.nome === "Caneca de Cerâmica");
+    if (!primeiro || !caneca) throw new Error("dados da loja incompletos");
+    console.log(primeiro.nome, preco, caneca.stock);
+
+    $ bun check
+    ✓ No type errors in 10 files
+    $ bun src/erros.ts
+    Romance Policial 15.87 200
+
+Depois do if, o TypeScript sabe que primeiro e caneca já não são undefined (estreitamento de tipos), sem precisares do operador !.
+
+(c) No package.json:
+
+    "scripts": {
+      "typecheck": "bun check",
+      "start": "bun --check src/relatorio.ts 30"
+    }
+
+O bun run start verifica o projeto e só depois corre o relatório. Um script chamado check passaria à frente do verificador: o bun check correria o teu script e não a ferramenta embutida (só o --no-script o evita). Por isso o bun init chama-lhe typecheck.
+
+(d) Apareceu o tsconfig.bun-check.tsbuildinfo. Na segunda execução sem alterações, o --timing mostrou que não carregou nenhum ficheiro e que os restantes estavam up to date since the last check. O ficheiro tem caminhos absolutos da tua máquina, por isso vai para o .gitignore (*.tsbuildinfo).
+
+**Critérios:** os três erros explicados com a causa certa; a correção sem any, @ts-ignore nem !; a explicação do nome do script.
+
+### Exercício 47
+
+(a) Resultado do bun lint:
+
+| Ficheiro e linha | Regra | Tipo | Problema |
+|---|---|---|---|
+| carrinho.test.ts:13 | bun:test/valid-expect | erro | o .resolves não tem await |
+| carrinho.ts:9 | prefer-const | aviso | let taxa nunca muda |
+| carrinho.ts:11 | @typescript-eslint/no-unused-vars | aviso | desconto nunca é usado |
+| carrinho.ts:12 | for-direction | erro | o ciclo usa i-- e nunca termina bem |
+
+(b) À mão: i++ no ciclo, apagar a linha do desconto (ou chamar-lhe _desconto, que a regra aceita), e no teste async () => com await expect(adicionar(10)).resolves.toBe(true). O bun lint --fix trocou let taxa por const taxa (Fixed 1 problem in 1 file). Depois disto o bun lint respondeu ✓ No problems. Com --type-aware aparece ainda o no-floating-promises na linha guardar(soma): corrige-se com await guardar(soma) (e a função passa a async) ou, se for de propósito, com void guardar(soma).
+
+(c) O bunfig.toml:
+
+    [lint.rules]
+    "no-console" = "warn"
+    "eqeqeq" = ["error", "smart"]
+
+    [fmt]
+    semi = false
+
+O bun lint deu um erro eqeqeq só no == "0" e quatro avisos no-console (os console.log do args.ts e do relatorio.ts). A opção "smart" do eqeqeq aceita == null, porque é a forma curta e conhecida de apanhar null e undefined de uma vez. Comparar com um texto usando == pode converter tipos sem avisar, e por isso é um erro.
+
+(d) O gancho:
+
+    #!/bin/sh
+    bun lint --staged --fix && bun fmt --staged
+
+Com git add src/stock.ts e git commit, o linter respondeu ✓ No problems in 1 file, o formatador escreveu src/stock.ts e Formatted 1 file, e o commit entrou com o ficheiro já formatado. Com o carrinho.ts ainda com o i--, o linter deu 1 erro e o commit não foi feito. Lembra-te de dar permissão de execução ao ficheiro (chmod +x .git/hooks/pre-commit).
+
+**Critérios:** a distinção entre erro e aviso; o porquê do "smart"; o gancho testado nos dois sentidos.
+
+### Exercício 48
+
+(a) Os valores medidos neste Windows (os teus vão ser diferentes, sobretudo os tempos):
+
+| Construção | Tamanho | Arranque médio |
+|---|---|---|
+| bun src/relatorio.ts | não gera ficheiro | 760 a 800 ms |
+| bun build --compile | 162,6 MB | 820 a 940 ms |
+| bun build --compile --trim | 94,1 MB | 500 a 620 ms |
+| bun compile | 76,5 MB | cerca de 470 ms |
+| bun compile --trim | 66,8 MB | 410 a 440 ms |
+
+Uma forma de medir em Git Bash:
+
+    s=$(date +%s%N); for i in $(seq 20); do ./out/rel-aot 30 >/dev/null; done; e=$(date +%s%N)
+    echo $(( (e - s) / 20000000 )) ms
+
+(b) O bun build --compile junta o runtime do Bun e o teu código em bytecode, que o JIT compila enquanto corre. O bun compile verifica os tipos e gera código máquina para todas as funções na construção, e o executável não tem JIT. Por isso arranca sem ler nem compilar código. Em troca, só constrói para a plataforma onde corres, não lê o .env nem o bunfig.toml sem opções próprias e não leva os ficheiros que o programa lê com Bun.file.
+
+(c) Sem opções, a construção avisou TS100098 e o executável, noutra pasta, falhou com ENOENT em B:\~BUN\dados\config.json e não leu o .env. A construção certa:
+
+    bun compile src/config.ts --asset dados/config.json --compile-autoload-dotenv --outfile out/config
+    cp out/config.exe /c/temp/teste-config/
+    cd /c/temp/teste-config && echo LOJA_MOEDA=EUR > .env && ./config.exe
+    moeda: EUR iva: 0.06
+
+(d) O bun compile deu os mesmos três erros do bun check, não escreveu nenhum executável e saiu com o código 1. Precisa dos tipos para gerar o código, por isso um erro de tipos para a construção (o bun build --compile constrói sem olhar para os tipos).
+
+**Critérios:** a tabela medida e não copiada; a explicação de JIT contra AOT; o executável a funcionar fora da pasta do projeto.
+
+### Exercício 49
+
+Os problemas aparecem um de cada vez, porque o primeiro impede o ficheiro de carregar.
+
+1. O vi.mock é elevado para antes dos imports e das variáveis do ficheiro. A fábrica usa enviarEmail antes de a constante existir e o bun test parou com ReferenceError: Cannot access 'enviarEmail' before initialization. A própria nota do erro sugere a correção: const enviarEmail = vi.hoisted(() => vi.fn(() => true));.
+2. Com isso, o primeiro teste falhou em expect(reservas).toBe(1), com Received: 0. Sem await, o .resolves e o .rejects devolvem promessas e o expect(reservas) correu antes de as reservas terminarem. Na 1.4 o .resolves bloqueava e o teste passava. Correção: test("reserva e rejeita", async () => { await expect(...).resolves.toBe(195); await expect(...).rejects.toThrow("inexistente"); expect(reservas).toBe(1); }).
+3. O terceiro teste passou (em 0,06 ms) apesar de a asserção dizer 1 + 1 = 3. Com import de "vitest", o primeiro parâmetro é o contexto do teste e não um done: o teste termina logo e a asserção do temporizador nunca chega a contar. Com import de "bun:test", o mesmo teste esperou pelo done e falhou com Expected: 3 e Received: 2. Correção, ficando com o Vitest: test("temporizador", async () => { await new Promise((resolve) => setTimeout(resolve, 5)); expect(1 + 1).toBe(2); }).
+
+O bun check encontrou o terceiro problema sem correr nada: TS2349 This expression is not callable, porque o tipo TestContext não é uma função. O bun lint sem opções não marcou nada neste ficheiro: as regras de bun:test só se aplicam a ficheiros que importam de bun:test, e as do Vitest só se o vitest estiver no package.json. O bun lint --type-aware marcou as linhas do .resolves e do .rejects com no-floating-promises (e também a linha do vi.mock). Depois das três correções:
+
+    (pass) reserva e rejeita
+    (pass) encomenda envia email
+    (pass) temporizador
+     3 pass
+     0 fail
+
+O segundo teste passou logo depois do vi.hoisted: o encomendar recebeu o enviarEmail falso porque o mock é elevado para antes dos imports.
+
+**Critérios:** os três problemas explicados com a causa (elevação, promessa sem await, contexto em vez de done); o teste do temporizador a falhar de verdade antes de ser corrigido; o uso do bun check para apanhar o done.

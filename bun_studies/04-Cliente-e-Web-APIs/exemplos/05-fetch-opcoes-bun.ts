@@ -27,6 +27,25 @@ console.log("pedidos no proxy:", vistos.length);
 // proxy: false ignora as variáveis HTTP_PROXY/HTTPS_PROXY/ALL_PROXY
 await fetch(`${base}/api/produtos/3`, { proxy: false });
 console.log("pedidos no proxy (proxy:false não passa lá):", vistos.length);
+
+// NO_PROXY (Bun 1.5.0 aceita host:porta, curingas e blocos CIDR) e HTTP_PROXY lidos a cada pedido
+process.env.HTTP_PROXY = "http://localhost:35041";
+await fetch(`http://127.0.0.1:${server.port}/api/produtos/5`);
+console.log("com HTTP_PROXY:", vistos.length, "pedidos no proxy");
+process.env.NO_PROXY = "127.0.0.0/8";
+await fetch(`http://127.0.0.1:${server.port}/api/produtos/6`);
+console.log("com NO_PROXY=127.0.0.0/8:", vistos.length, "(não passou no proxy)");
+delete process.env.HTTP_PROXY;
+delete process.env.NO_PROXY;
+
+// Bun.FetchSession (Bun 1.5.0): um grupo de pedidos com proxy, TLS e keep-alive próprios
+const sessao = new Bun.FetchSession({ proxy: "http://localhost:35041", keepAlive: { idleTimeout: 30 } });
+const s1 = await sessao.fetch(`${base}/api/produtos/1`);                   // session.fetch
+const s2 = await fetch(`${base}/api/produtos/2`, { session: sessao });     // o mesmo pelo fetch global
+console.log("sessão:", (await s1.json()).nome, "|", (await s2.json()).nome, "|", vistos.length, "pedidos no proxy");
+await fetch(`${base}/api/produtos/3`);
+console.log("fetch sem sessão:", vistos.length, "(não passou no proxy)");
+sessao.close(); // fecha as ligações livres da sessão
 proxy.stop(true);
 
 // 2. unix: falar com um servidor por socket Unix (ficheiro de socket numa pasta temporária)
@@ -42,7 +61,7 @@ try {
 }
 await rm(pasta, { recursive: true, force: true });
 
-// 3. verbose: imprime o pedido e a resposta (cada linha começa por [fetch])
+// 3. verbose: imprime no stderr o pedido (linhas com >) e a resposta (linhas com <)
 console.log("--- verbose: true");
 await fetch(`${base}/api/produtos/5`, { verbose: true });
 console.log("--- fim");
@@ -71,7 +90,7 @@ if (cert) {
   console.log("(define CERT_DIR com key.pem e cert.pem para ver o erro de TLS)");
 }
 
-// 6. Presentes na documentação mas ausentes nesta versão
-console.log("Bun.FetchSession:", typeof (Bun as any).FetchSession, "| fetch.preconnect:", typeof fetch.preconnect);
+// 6. fetch.preconnect existe (o efeito não se vê neste exemplo)
+console.log("fetch.preconnect:", typeof fetch.preconnect);
 
 await server.stop();

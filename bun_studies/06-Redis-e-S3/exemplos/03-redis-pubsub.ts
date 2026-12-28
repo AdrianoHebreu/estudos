@@ -1,5 +1,5 @@
 // Pub/sub: um cliente fica em modo subscritor, outro publica.
-// Na 1.4.0 o pub/sub é descrito como experimental na documentação.
+// A documentação (1.4.0 e 1.5.0) descreve o pub/sub como experimental. Na 1.5.0, depois de reconectar, o cliente volta a subscrever sozinho.
 import { RedisClient } from "bun";
 
 const publicador = new RedisClient(process.env.REDIS_URL);

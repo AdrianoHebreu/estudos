@@ -72,7 +72,7 @@ console.log("ids >= 30:", j(await db`SELECT id FROM categorias WHERE id >= 30 OR
 // 7. sql.unsafe com os marcadores do próprio SQLite
 console.log("unsafe ?     :", j(await db.unsafe("SELECT nome FROM categorias WHERE id = ?", [2])));
 console.log("unsafe :nome :", j(await db.unsafe("SELECT nome FROM categorias WHERE id = :id", { ":id": 3 })));
-console.log("unsafe id    :", j(await db.unsafe("SELECT nome FROM categorias WHERE id = :id", { id: 3 })), "(sem prefixo, na 1.4.0, liga NULL)");
+console.log("unsafe id    :", j(await db.unsafe("SELECT nome FROM categorias WHERE id = :id", { id: 3 })), "(sem prefixo: funciona na 1.5.0; na 1.4.0 ligava NULL)");
 
 // 8. Erros reais: SQL.SQLiteError com code e errno
 for (const [titulo, consulta] of [

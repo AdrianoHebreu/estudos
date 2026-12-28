@@ -1,4 +1,4 @@
-/* Sem #include: o TinyCC embutido no Bun 1.4.0 no Windows não encontrou stdint.h.
+/* Sem #include: o TinyCC embutido no Bun (1.4.0 e 1.5.0) no Windows não encontrou stdint.h.
    Usam-se os tipos nativos: int (32 bits) e long long (64 bits). */
 
 /* Receita total em cêntimos: soma quantidade * preco_cent dos arrays */

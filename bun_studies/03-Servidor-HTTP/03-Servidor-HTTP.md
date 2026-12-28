@@ -2,7 +2,7 @@
 
 Neste módulo montas um servidor HTTP só com o que o Bun traz: Bun.serve, rotas, Request e Response padrão, ficheiros estáticos, cookies, streaming, WebSocket e recarregamento a quente. No fim documentas a API da loja com OpenAPI 3 e Swagger UI, com uma única tabela de rotas que gera as rotas e a documentação.
 
-Tudo foi executado com o Bun 1.4.0 no Windows 11 (Git Bash), nas portas 35030 a 35039 de 127.0.0.1. A documentação oficial já descreve a 1.4.5: onde a documentação diz algo que não executei, digo-o. Os exemplos estão em exemplos/ (01 a 12 e a pasta loja-api). Os dados vêm do loja.sql do módulo 00, lido por bun:sqlite em memória: o SQLite a sério é o módulo 05, aqui usa-se o mínimo.
+Tudo foi executado com o Bun 1.5.0 no Windows 11 (Git Bash); os exemplos usam as portas 35030 a 35039 de 127.0.0.1. Onde a documentação diz algo que não executei, digo-o. A maior mudança desde a 1.4.0 é que o Bun.serve arranca em modo de produção por omissão (secção própria abaixo; a lista completa está no módulo 16). Os exemplos estão em exemplos/ (01 a 13 e a pasta loja-api). Os dados vêm do loja.sql do módulo 00, lido por bun:sqlite em memória: o SQLite a sério é o módulo 05, aqui usa-se o mínimo.
 
 ## O que substitui
 
@@ -35,7 +35,7 @@ Exemplo 01. Com port: 0 o sistema operativo escolhe uma porta livre e lês o res
 
 **ATENÇÃO:** server.url termina em barra. Concatenar ${server.url}/ola dá duas barras; usa new URL("/ola", server.url) ou, como no exemplo, server.url + "ola".
 
-Parar: await server.stop() deixa os pedidos em curso acabar e recusa novos; server.stop(true) corta as ligações já. Depois de stop(), o fetch ao mesmo endereço falhou com TypeError: Unable to connect. Is the computer able to access the url?; o comportamento de stop() está na documentação, a mensagem de erro medi-a.
+Parar: await server.stop() deixa os pedidos em curso acabar e recusa novos; server.stop(true) corta as ligações já. Depois de stop(), o fetch ao mesmo endereço falhou com TypeError: ECONNREFUSED: Unable to connect. Is the computer able to access the url? (o código do erro vem agora também no início da mensagem; módulo 04); o comportamento de stop() está na documentação, a mensagem de erro medi-a.
 
 ## Rotas: a opção routes
 
@@ -80,7 +80,7 @@ O Request é o da API Web. Para a query string usa URL e URLSearchParams.
     q.getAll("cat").map(Number);          // [1, 3]       (de &cat=1&cat=3)
     Object.fromEntries(q);                // {q, cat: "3", ...}: com repetidos só fica o último
     req.headers.get("host");              // "127.0.0.1:35032"
-    req.headers.get("user-agent");        // "Bun/1.4.0" quando o cliente é o fetch do Bun
+    req.headers.get("user-agent");        // "Bun/1.5.0" quando o cliente é o fetch do Bun
 
 Exemplo 03. O corpo lê-se uma vez, com o método que corresponde ao tipo de conteúdo:
 
@@ -93,7 +93,7 @@ Exemplo 03. O corpo lê-se uma vez, com o método que corresponde ao tipo de con
 
 O limite do corpo é a opção maxRequestBodySize (em bytes). Com 1024, um pedido de 2000 bytes recebeu 413 sem sequer chegar ao handler.
 
-**ATENÇÃO:** um req.json() que lança, sem handler de erro, dá 500. Em modo de desenvolvimento (o predefinido: só desliga com NODE_ENV=production ou development: false) a resposta é uma página HTML com o stack trace, o Bun imprime o erro e o processo termina com código de saída 1 no fim, mesmo tendo respondido (medi as duas coisas). Com NODE_ENV=production a resposta é text/plain, mas o código de saída continua a ser 1. Resolve com um handler de erro (ver adiante).
+**ATENÇÃO:** um req.json() que lança, sem handler de erro, dá 500. No modo de produção (o predefinido no 1.5.0) a resposta é text/plain com o texto Something went wrong!; o Bun imprime o erro no terminal e o processo termina com código de saída 1 no fim, mesmo tendo respondido (medi as duas coisas). Resolve com um handler de erro (ver adiante). O modo de desenvolvimento, com a página de erro, tem secção própria mais abaixo.
 
 ## Ficheiros estáticos com Bun.file
 
@@ -111,7 +111,18 @@ Exemplo 05: estilo.css respondeu text/css;charset=utf-8, index.html text/html;ch
 | bytes=10- | 206 | bytes 10-19/20 | ABCDEFGHIJ |
 | bytes=-3 | 206 | bytes 17-19/20 | HIJ |
 
-Para controlares tu o intervalo, file.slice(5, 10) devolve uma BunFile parcial (tamanho 5). A rota de diretório { dir: "./publico" } descrita na documentação também funcionou na 1.4.0 (exemplo 12).
+Para controlares tu o intervalo, file.slice(5, 10) devolve uma BunFile parcial (tamanho 5). A rota de diretório { dir: "./publico" } descrita na documentação também funcionou no 1.5.0 (exemplo 12).
+
+O 1.5.0 trata também o cabeçalho If-Range: o cliente pede um pedaço, mas só se o ficheiro não mudou desde a versão que já tem (uma data ou uma ETag). Na rota estática /estilo.css, que envia Last-Modified:
+
+| Pedido | Estado | Corpo |
+|---|---|---|
+| Range bytes=0-3 e If-Range com a data do Last-Modified | 206 | body |
+| Range bytes=0-3 e If-Range com uma data antiga | 200 | o ficheiro inteiro |
+
+Quando o validador não bate, o Bun ignora o Range e devolve tudo, que é o que a norma HTTP pede. E um Bun.file que não existe, devolvido numa Response sem verificares antes, dá 404 com o corpo vazio, também num HEAD (rota /falta do exemplo 05). O exists() do exemplo continua útil para escreveres a tua própria mensagem. Pelas notas da 1.5, um ficheiro que o Bun não tem permissão para ler dá 403 (não testei).
+
+**NOTA:** no 1.4.0, segundo as notas da 1.5, um Bun.file inexistente numa Response dava 500 (ou 200 num HEAD), e o If-Range não era tratado.
 
 **ATENÇÃO:** nunca juntes o caminho do pedido ao disco sem o limpar. O exemplo recusa nomes com .. ou barra invertida com 403 (testei com /publico/..%2Fsegredo) e descodifica o pathname só uma vez.
 
@@ -141,6 +152,22 @@ A opção error recebe o erro lançado por qualquer handler (síncrono ou assín
 
 Resultados: JSON mau deu 400, throw new ErroHttp(404, ...) deu 404, o ErroHttp lançado depois de um await deu 409, e um null.a deu 500 com a mensagem registada só no servidor. Nunca devolvas ao cliente a mensagem de um erro inesperado.
 
+## Modo de produção e modo de desenvolvimento
+
+O Bun.serve tem dois modos, e no 1.5.0 o predefinido é o de produção. O modo só se nota quando um handler lança sem que tenhas uma opção error, e nos HTML imports (secção mais abaixo). Medi-o com um servidor cuja rota /bug lança um Error, sem error():
+
+| Como arrancaste | server.development | Resposta de /bug |
+|---|---|---|
+| bun servidor.ts | false | 500, text/plain, Something went wrong! |
+| NODE_ENV=development bun servidor.ts | false | igual: o NODE_ENV não liga o desenvolvimento |
+| bun --hot servidor.ts ou bun --watch servidor.ts | true | 500, text/html, página de erro com cerca de 50 mil caracteres |
+| NODE_ENV=production bun --hot servidor.ts | false | text/plain: o NODE_ENV=production desliga sempre |
+| opção development: true | true | página de erro em HTML |
+
+Em todos os casos o Bun imprimiu o erro no terminal. A página de desenvolvimento mostra o código e os caminhos dos ficheiros a quem fez o pedido: nunca a ponhas em produção (com --hot, --watch ou development: true). Para teres o modo de desenvolvimento enquanto programas, usa um script "dev": "bun --hot servidor.ts" no package.json. Continua a definir NODE_ENV=production no servidor real, porque é ele que escolhe os ficheiros .env (módulo 01).
+
+**NOTA:** no 1.4.0 o predefinido era o desenvolvimento, que só desligava com NODE_ENV=production ou development: false. E development: false ligava também o reusePort; no 1.5.0 já não liga: dois Bun.serve na mesma porta com development: false deram EADDRINUSE (errno -4091), e com reusePort: true o segundo arrancou (ver módulo 16).
+
 ## Streaming e Server-Sent Events
 
 Um ReadableStream como corpo envia aos bocados, com Transfer-Encoding: chunked e sem Content-Length. O exemplo 07 mediu os pedaços a chegar com 30 ms de intervalo (+37, +67, +98 ms). Um gerador assíncrono também serve de corpo.
@@ -159,7 +186,7 @@ Server-Sent Events são só texto com Content-Type: text/event-stream: cada even
     event: encomenda
     data: {"encomenda":1}
 
-**NOTA:** no browser o cliente é o EventSource. No Bun 1.4.0 typeof EventSource é undefined: para testar, lê o corpo com fetch como acima. Uma ligação SSE em silêncio morre com o idleTimeout (ver adiante).
+**NOTA:** no browser o cliente é o EventSource. No Bun 1.5.0 typeof EventSource continua a ser undefined (executado): para testar, lê o corpo com fetch como acima. Uma ligação SSE em silêncio morre com o idleTimeout (ver adiante).
 
 ## WebSocket no servidor
 
@@ -176,6 +203,22 @@ O WebSocket começa por um pedido HTTP normal que o handler promove com server.u
 
 O exemplo 08 abre dois clientes com o WebSocket nativo. Resultado real: ws.subscribe e publish funcionam por tópico, server.subscriberCount("loja") deu 2, o ws.publish chegou ao outro cliente mas não a quem o enviou, enquanto o server.publish chega a todos, incluindo o próprio. A mensagem recebida é string (texto) ou Buffer (binário). Um GET normal a /ws sem upgrade recebeu 426. A documentação indica 16 MB como tamanho máximo de mensagem (maxPayloadLength) e pings automáticos (sendPings); não os testei.
 
+Se um cliente envia mais depressa do que consegues processar, ws.pause() faz o Bun deixar de ler o socket até chamares ws.resume(); o cliente sente a contrapressão do TCP e ws.isPaused diz o estado. No exemplo 13-websocket-pausa.ts o servidor pausa ao receber a primeira mensagem e retoma 300 ms depois:
+
+    message(ws, msg) {
+      if (msg === "1") { ws.pause(); setTimeout(() => ws.resume(), 300); }
+    }
+
+    servidor recebeu 1 +10 ms
+    cliente enviou 2 e 3 +60 ms
+    resume +310 ms
+    servidor recebeu 2 +311 ms
+    servidor recebeu 3 +311 ms
+
+**ATENÇÃO:** as mensagens que já tinham sido lidas do socket antes do pause() são entregues na mesma. Quando o cliente enviou as três de seguida, o servidor recebeu as três antes do resume. A documentação diz o mesmo.
+
+O cliente WebSocket do Bun tem os mesmos pause() e resume() (módulo 04). Pelas notas da 1.5, a opção websocket aceita também error(erro, ws), que recebe o socket onde o erro aconteceu (não testei).
+
 ## idleTimeout, requestIP, reload e --hot
 
 O idleTimeout é o tempo de silêncio tolerado numa ligação, em segundos (por omissão 10, máximo 255, 0 desliga). server.timeout(req, 0) desliga-o só para um pedido. Exemplo 09, com idleTimeout igual a 2:
@@ -186,7 +229,7 @@ O idleTimeout é o tempo de silêncio tolerado numa ligação, em segundos (por 
 | o mesmo com server.timeout(req, 0) | 200 com os dois pedaços, 4 s |
 | handler que só responde ao fim de 7 s | ligação cortada (~8 s) |
 
-O corte não foi ao fim de 2 s: os cortes que medi chegaram 4 s e 8 s depois, por isso trata o idleTimeout como um mínimo, não como relógio exato. Para SSE e downloads lentos usa server.timeout(req, 0).
+O corte não foi ao fim de 2 s: os cortes que medi no 1.5.0 chegaram 4 s e 8 s depois (os mesmos valores do 1.4.0), por isso trata o idleTimeout como um mínimo, não como relógio exato. As notas da 1.5 confirmam: o corte nunca chega antes do tempo, com o valor por omissão (10) dá-se entre 10 e 14 s, e o idleTimeout conta também antes do primeiro pedido de cada ligação. Para SSE e downloads lentos usa server.timeout(req, 0).
 
 O server.requestIP(req) devolveu { address: "127.0.0.1", family: "IPv4", port: 59100 } (porta do cliente, efémera). Atrás de um proxy seria o IP do proxy (não testei).
 
@@ -194,7 +237,7 @@ O server.reload({ routes, fetch, error, websocket }) troca os handlers sem fecha
 
     server.reload({ routes: { "/versao": () => new Response("v2") } });
 
-O bun --hot faz isto sozinho quando gravas o ficheiro. Corri o exemplo 10 em segundo plano com bun --hot, pedi a mensagem, mudei "v1" para "v2" no ficheiro e voltei a pedir: o texto mudou, o pid manteve-se (36796) e a porta 35039 continuou a ouvir. O bun --watch reinicia o processo; não o testei.
+O bun --hot faz isto sozinho quando gravas o ficheiro. Corri o exemplo 10 em segundo plano com bun --hot, pedi a mensagem, mudei "v1" para "v2" no ficheiro e voltei a pedir: o texto mudou, o pid manteve-se e a porta continuou a ouvir (repeti-o no 1.5.0, com o mesmo resultado). O bun --watch reinicia o processo a cada gravação; não medi a recarga com ele, mas confirmei que liga o modo de desenvolvimento, tal como o --hot.
 
 **DICA:** guarda o PID ao arrancar em segundo plano (bun --hot x.ts e depois echo $! no Git Bash) e termina só esse PID. Nunca termines o bun por nome: há outros processos teus a correr.
 
@@ -205,11 +248,33 @@ Importar um .html para uma rota faz o Bun empacotar os scripts e folhas de estil
     import pagina from "./html/index.html";
     Bun.serve({ routes: { "/": pagina, "/api/ping": () => Response.json({ ok: true }) } });
 
-O HTML servido já não aponta para app.ts: os URLs foram reescritos para /_bun/client/index-....js e /_bun/asset/....css, e ambos responderam 200 (49028 bytes de JavaScript, com o código de desenvolvimento do Bun incluído; 58 bytes de CSS). O Bun imprimiu Bundled page in 15ms. O detalhe, a produção e os plugins são do módulo 09.
+O HTML servido já não aponta para app.ts. O resultado depende do modo (secção sobre os modos, acima):
 
-## TLS
+| Como arrancaste | URLs reescritos | JavaScript | CSS |
+|---|---|---|---|
+| bun run 11-html-import.ts (produção) | /chunk-....js e /chunk-....css | 129 bytes, minificado | 29 bytes |
+| bun --hot 11-html-import.ts (desenvolvimento) | /_bun/client/index-....js e /_bun/asset/....css | 62689 bytes, com o código de recarga do Bun | 58 bytes |
 
-Só descrito, sem gerar certificados: a opção tls recebe key e cert (ficheiros PEM, por exemplo Bun.file("./key.pem")), e a documentação lista passphrase, ca, requestCert (certificados de cliente), serverName (SNI, ou uma lista para vários nomes) e outras. Não executei nada com TLS.
+Os dois responderam 200. Só com --hot o Bun imprimiu Bundled page in 4ms. Em produção não há recarga a quente nem source maps, e o CSS é compilado para browsers recentes (Chrome 111, Firefox 114, Safari 16.4, segundo as notas). O detalhe e os plugins são do módulo 09.
+
+**NOTA:** no 1.4.0, o bun run servia a versão de desenvolvimento (49028 bytes de JavaScript), porque esse era o modo predefinido.
+
+## TLS e HTTP/2
+
+A opção tls recebe key e cert (ficheiros PEM, por exemplo Bun.file("./key.pem")), e a documentação lista passphrase, ca, requestCert (certificados de cliente), serverName (SNI, ou uma lista para vários nomes) e outras. Com http2: true, o mesmo servidor fala também HTTP/2, na mesma porta e com as mesmas rotas:
+
+    Bun.serve({
+      port: 35038, hostname: "127.0.0.1",
+      tls: { key: Bun.file("./key.pem"), cert: Bun.file("./cert.pem") },
+      http2: true,
+      routes: { "/versao": () => new Response("olá") },
+    });
+
+Executei-o numa pasta à parte, fora do curso, com um certificado autoassinado de um dia gerado pelo openssl que vem com o Git (openssl req -x509 -newkey rsa:2048 -nodes -keyout key.pem -out cert.pem -days 1 -subj "/CN=localhost"). O curl com --http2 recebeu versão HTTP 2 e estado 200, com --http1.1 recebeu a mesma resposta em HTTP/1.1, e o fetch do Bun (com tls: { rejectUnauthorized: false }, só por ser um certificado autoassinado) também respondeu 200. O Bun escolhe o protocolo por ligação, conforme o que o cliente oferece. Não deixei certificados no curso: gera os teus se quiseres repetir.
+
+**ATENÇÃO:** a documentação marca o HTTP/2 do Bun.serve como experimental. O server.upgrade() só funciona em HTTP/1.1, por isso os WebSockets continuam a ir por HTTP/1.1, e o server push e os trailers (de que o gRPC precisa) não são suportados. Sem tls, segundo a documentação, só os clientes que abrem logo em HTTP/2 (curl --http2-prior-knowledge) o recebem.
+
+**NOTA:** o http2 não existia no 1.4.0 (chegou no 1.4.1). Também pelas notas: um certificado de cliente (mutual TLS) só é pedido com requestCert: true; passar só ca já não chega.
 
 ## Documentar a API com OpenAPI e Swagger UI
 
@@ -304,12 +369,12 @@ Só descrito, sem instalar nada: com o documento publicado, ferramentas externas
 
 ## Fontes oficiais
 
-- [Bun: servidor HTTP](https://bun.sh/docs/runtime/http/server)
+- [Bun: servidor HTTP (inclui HTTP/2)](https://bun.sh/docs/runtime/http/server)
 - [Bun: rotas](https://bun.sh/docs/runtime/http/routing)
 - [Bun: cookies](https://bun.sh/docs/runtime/http/cookies)
 - [Bun: WebSockets](https://bun.sh/docs/runtime/http/websockets)
 - [Bun: TLS](https://bun.sh/docs/runtime/http/tls)
-- [Bun: tratamento de erros](https://bun.sh/docs/runtime/http/error-handling)
+- [Bun: tratamento de erros e modos de produção e desenvolvimento](https://bun.sh/docs/runtime/http/error-handling)
 - [Bun: ficheiros (Bun.file)](https://bun.sh/docs/runtime/file-io)
 - [Bun: HTML imports](https://bun.sh/docs/bundler/html-static)
 - [Especificação OpenAPI 3.0.3](https://spec.openapis.org/oas/v3.0.3)

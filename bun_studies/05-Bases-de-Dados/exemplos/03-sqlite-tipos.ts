@@ -48,7 +48,7 @@ try {
     console.log("bigint fora de 64 bits:", e.name, "-", e.message);
 }
 
-// 4. Strict mode: na 1.4.0 as chaves levam o nome SEM prefixo e um parâmetro em falta dá erro
+// 4. Strict mode: a chave sem prefixo ganha à com prefixo e um parâmetro em falta dá erro
 const estrito = new Database(":memory:", { strict: true });
 console.log("strict, chave sem prefixo:", j(estrito.query("SELECT $mensagem AS m").get({ mensagem: "olá" })));
 try {
@@ -95,7 +95,7 @@ try {
 } catch (e: any) {
     console.log("loadExtension inexistente:", e.name, "-", e.message.trim());
 }
-console.log("db.function ?", typeof (db as any).function);
+console.log("db.function ?", typeof db.function); // existe desde a 1.4.4 (ver 09-sqlite-funcoes-e-hooks.ts)
 
 // 9. using fecha a ligação no fim do bloco
 {
