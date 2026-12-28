@@ -1,6 +1,6 @@
 # Estudos
 
-Coleção de **mini-cursos de estudo em português europeu**, escritos para aprender, rever e consultar tecnologias do dia a dia de quem desenvolve software. Cada pasta da raiz é um curso independente, organizado em módulos numerados, e cada aula existe em dois formatos: um documento Word completo (`.docx`) e uma apresentação PowerPoint resumida (`.pptx`).
+Coleção de **mini-cursos de estudo em português europeu**, escritos para aprender, rever e consultar tecnologias do dia a dia de quem desenvolve software, e também línguas e filosofia. Cada pasta da raiz é um curso independente, organizado em módulos numerados, e cada aula existe em dois formatos: um documento Word completo (`.docx`) e uma apresentação PowerPoint resumida (`.pptx`).
 
 Isto **não é uma aplicação**: não há nada para instalar nem executar na raiz. O "produto" são os documentos e, em alguns cursos, pequenos projetos de código que acompanham as aulas.
 
@@ -23,6 +23,7 @@ Isto **não é uma aplicação**: não há nada para instalar nem executar na ra
 | [`python_studies`](python_studies) | Python de A a Z: fundamentos, estruturas de dados, POO, testes, Python idiomático, biblioteca padrão e quatro projetos por área | 00 a 14 | Markdown |
 | [`solution_architect_studies`](solution_architect_studies) | Solution Architect: requisitos, estilos de arquitetura, modelação, dados e integração, cloud, segurança, operação, DevOps, custos, migração e comunicação; preparação para o Azure AZ-305 com equivalências AWS | 00 a 17 | Markdown |
 | [`sql_database_studies`](sql_database_studies) | SQL e bases de dados com foco nas diferenças entre dialetos (SQLite, PostgreSQL, MySQL, SQL Server) | 00 a 13 | Markdown |
+| [`stoicism_studies`](stoicism_studies) | Estoicismo, das fontes antigas à prática diária: história de Zenão a Marco Aurélio, lógica, física e ética, virtude e indiferentes, dicotomia do controlo, emoções, Epicteto, Séneca, Marco Aurélio, exercícios diários, adversidade e morte, cosmopolitismo, influência moderna e críticas | 00 a 15 | Markdown |
 | [`supabase_studies`](supabase_studies) | Supabase: Postgres, autenticação, Row Level Security, API, Storage, Realtime, Edge Functions e CLI | 00 a 13 | Markdown |
 | [`typescript_studies`](typescript_studies) | TypeScript de A a Z, do sistema de tipos aos genéricos e à migração de projetos reais | 00 a 14 (53 aulas) | JSON |
 
@@ -51,7 +52,7 @@ Os `.docx` e `.pptx` **não se editam à mão**: são produzidos por scripts Pyt
 
 | Cursos | Onde está o conteúdo | Gerador |
 |---|---|---|
-| `graphQL_studies`, `supabase_studies`, `codex_studies`, `python_studies`, `solution_architect_studies`, `docker_studies`, `mongodb_studies`, `sql_database_studies`, `cobol_estudies`, `bun_studies`, `Integration_suite_studies`, `english_studies`, `hebrew_studies` | Um `.md` ao lado do `.docx`/`.pptx`, em cada pasta de módulo | `tools/build_course_artifacts.py` |
+| `graphQL_studies`, `supabase_studies`, `codex_studies`, `python_studies`, `solution_architect_studies`, `docker_studies`, `mongodb_studies`, `sql_database_studies`, `cobol_estudies`, `bun_studies`, `Integration_suite_studies`, `english_studies`, `hebrew_studies`, `stoicism_studies` | Um `.md` ao lado do `.docx`/`.pptx`, em cada pasta de módulo | `tools/build_course_artifacts.py` |
 | `javascript_studies`, `typescript_studies` | JSON em `content-source/<módulo>/` | `tools/build_lesson.py` |
 | `claude_code_studies`, `git_studies` | Não há fonte guardada: só existem os documentos | n/a |
 
@@ -89,9 +90,9 @@ Se um `.docx` estiver aberto no Word, essa geração falha nesse ficheiro (está
 ## Ficheiros de apoio ao trabalho
 
 - [`CLAUDE.md`](CLAUDE.md): instruções para o Claude Code ao trabalhar neste repositório (estrutura, comandos e regras).
-- `ESTADO-DO-PROJETO.md` (em `graphQL_studies`, `docker_studies`, `graphQL_studies`, `mongodb_studies`, `python_studies`, `solution_architect_studies`, `sql_database_studies`, `supabase_studies` e `typescript_studies`): ficheiro de passagem de testemunho de cada curso, com o plano por etapas, os comandos exatos e os erros já cometidos.
+- `ESTADO-DO-PROJETO.md` (em `graphQL_studies`, `docker_studies`, `graphQL_studies`, `mongodb_studies`, `python_studies`, `solution_architect_studies`, `sql_database_studies`, `stoicism_studies`, `supabase_studies` e `typescript_studies`): ficheiro de passagem de testemunho de cada curso, com o plano por etapas, os comandos exatos e os erros já cometidos.
 - [`.gitignore`](.gitignore): exclui `node_modules`, `__pycache__`, ambientes virtuais, ficheiros temporários do Office e as imagens de QA do Codex (`codex_studies/.qa/rendered/`).
 
 ## Estado
 
-Os dezasseis cursos estão completos. O mais recente é o de hebraico (`hebrew_studies`), escrito por partes, conferido automaticamente com o dicionário Pealim e ainda sem revisão por um falante nativo; o anterior é o de inglês (`english_studies`), com um roteiro interativo de 12 semanas. O de SAP Integration Suite foi aprofundado a partir da documentação oficial da SAP e ainda falta validar os laboratórios no tenant.
+Os dezoito cursos estão completos. O mais recente é o de estoicismo (`stoicism_studies`), com as citações conferidas nos textos antigos (traduções de domínio público e originais em latim) e todos os links verificados; o anterior é o de hebraico (`hebrew_studies`), escrito por partes, conferido automaticamente com o dicionário Pealim e ainda sem revisão por um falante nativo; antes dele, o de inglês (`english_studies`), com um roteiro interativo de 12 semanas. O de SAP Integration Suite foi aprofundado a partir da documentação oficial da SAP e ainda falta validar os laboratórios no tenant.
