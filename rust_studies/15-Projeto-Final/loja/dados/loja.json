@@ -1,0 +1,374 @@
+{
+  "categorias": [
+    {
+      "id": 1,
+      "nome": "Livros"
+    },
+    {
+      "id": 2,
+      "nome": "Eletrónica"
+    },
+    {
+      "id": 3,
+      "nome": "Casa"
+    }
+  ],
+  "clientes": [
+    {
+      "id": 1,
+      "nome": "Ana Ribeiro",
+      "email": "ana.ribeiro@exemplo.pt",
+      "cidade": "Lisboa",
+      "data_registo": "2024-01-15"
+    },
+    {
+      "id": 2,
+      "nome": "Bruno Costa",
+      "email": "bruno.costa@exemplo.pt",
+      "cidade": "Porto",
+      "data_registo": "2024-02-03"
+    },
+    {
+      "id": 3,
+      "nome": "Carla Mendes",
+      "email": "carla.mendes@exemplo.pt",
+      "cidade": "Braga",
+      "data_registo": "2024-03-21"
+    },
+    {
+      "id": 4,
+      "nome": "Diogo Pires",
+      "email": "diogo.pires@exemplo.pt",
+      "cidade": "Lisboa",
+      "data_registo": "2024-05-09"
+    },
+    {
+      "id": 5,
+      "nome": "Eva Martins",
+      "email": "eva.martins@exemplo.pt",
+      "cidade": "Coimbra",
+      "data_registo": "2024-06-30"
+    },
+    {
+      "id": 6,
+      "nome": "Filipe Lopes",
+      "email": "filipe.lopes@exemplo.pt",
+      "cidade": "Porto",
+      "data_registo": "2024-08-12"
+    },
+    {
+      "id": 7,
+      "nome": "Graça Nunes",
+      "email": "graca.nunes@exemplo.pt",
+      "cidade": "Faro",
+      "data_registo": "2024-10-01"
+    },
+    {
+      "id": 8,
+      "nome": "Hugo Teixeira",
+      "email": null,
+      "cidade": "Lisboa",
+      "data_registo": "2024-11-20"
+    }
+  ],
+  "produtos": [
+    {
+      "id": 1,
+      "nome": "Romance Policial",
+      "categoria_id": 1,
+      "preco_cent": 1290,
+      "stock": 40
+    },
+    {
+      "id": 2,
+      "nome": "Livro de Receitas",
+      "categoria_id": 1,
+      "preco_cent": 1850,
+      "stock": 25
+    },
+    {
+      "id": 3,
+      "nome": "Atlas Mundial",
+      "categoria_id": 1,
+      "preco_cent": 2999,
+      "stock": 10
+    },
+    {
+      "id": 4,
+      "nome": "Auscultadores Bluetooth",
+      "categoria_id": 2,
+      "preco_cent": 4990,
+      "stock": 30
+    },
+    {
+      "id": 5,
+      "nome": "Carregador USB-C",
+      "categoria_id": 2,
+      "preco_cent": 1490,
+      "stock": 100
+    },
+    {
+      "id": 6,
+      "nome": "Teclado Mecânico",
+      "categoria_id": 2,
+      "preco_cent": 7900,
+      "stock": 0
+    },
+    {
+      "id": 7,
+      "nome": "Candeeiro de Mesa",
+      "categoria_id": 3,
+      "preco_cent": 2200,
+      "stock": 15
+    },
+    {
+      "id": 8,
+      "nome": "Conjunto de Panelas",
+      "categoria_id": 3,
+      "preco_cent": 8990,
+      "stock": 8
+    },
+    {
+      "id": 9,
+      "nome": "Manta de Sofá",
+      "categoria_id": 3,
+      "preco_cent": 3450,
+      "stock": 20
+    },
+    {
+      "id": 10,
+      "nome": "Caneca de Cerâmica",
+      "categoria_id": 3,
+      "preco_cent": 650,
+      "stock": 200
+    }
+  ],
+  "encomendas": [
+    {
+      "id": 1,
+      "cliente_id": 1,
+      "data": "2025-01-10",
+      "estado": "entregue",
+      "linhas": [
+        {
+          "produto_id": 1,
+          "quantidade": 2,
+          "preco_unitario_cent": 1290
+        },
+        {
+          "produto_id": 5,
+          "quantidade": 1,
+          "preco_unitario_cent": 1490
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "cliente_id": 2,
+      "data": "2025-01-18",
+      "estado": "entregue",
+      "linhas": [
+        {
+          "produto_id": 4,
+          "quantidade": 1,
+          "preco_unitario_cent": 4990
+        },
+        {
+          "produto_id": 5,
+          "quantidade": 1,
+          "preco_unitario_cent": 1490
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "cliente_id": 1,
+      "data": "2025-02-02",
+      "estado": "entregue",
+      "linhas": [
+        {
+          "produto_id": 2,
+          "quantidade": 1,
+          "preco_unitario_cent": 1850
+        },
+        {
+          "produto_id": 10,
+          "quantidade": 4,
+          "preco_unitario_cent": 650
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "cliente_id": 3,
+      "data": "2025-02-14",
+      "estado": "cancelada",
+      "linhas": [
+        {
+          "produto_id": 8,
+          "quantidade": 1,
+          "preco_unitario_cent": 8990
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "cliente_id": 4,
+      "data": "2025-03-05",
+      "estado": "entregue",
+      "linhas": [
+        {
+          "produto_id": 6,
+          "quantidade": 1,
+          "preco_unitario_cent": 7900
+        },
+        {
+          "produto_id": 5,
+          "quantidade": 2,
+          "preco_unitario_cent": 1490
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "cliente_id": 2,
+      "data": "2025-03-22",
+      "estado": "enviada",
+      "linhas": [
+        {
+          "produto_id": 3,
+          "quantidade": 1,
+          "preco_unitario_cent": 2999
+        },
+        {
+          "produto_id": 7,
+          "quantidade": 2,
+          "preco_unitario_cent": 2200
+        },
+        {
+          "produto_id": 1,
+          "quantidade": 1,
+          "preco_unitario_cent": 1290
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "cliente_id": 5,
+      "data": "2025-04-01",
+      "estado": "enviada",
+      "linhas": [
+        {
+          "produto_id": 9,
+          "quantidade": 1,
+          "preco_unitario_cent": 3450
+        },
+        {
+          "produto_id": 10,
+          "quantidade": 2,
+          "preco_unitario_cent": 650
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "cliente_id": 1,
+      "data": "2025-04-15",
+      "estado": "pendente",
+      "linhas": [
+        {
+          "produto_id": 1,
+          "quantidade": 1,
+          "preco_unitario_cent": 1290
+        },
+        {
+          "produto_id": 2,
+          "quantidade": 2,
+          "preco_unitario_cent": 1850
+        },
+        {
+          "produto_id": 4,
+          "quantidade": 1,
+          "preco_unitario_cent": 4990
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "cliente_id": 6,
+      "data": "2025-04-20",
+      "estado": "pendente",
+      "linhas": [
+        {
+          "produto_id": 7,
+          "quantidade": 1,
+          "preco_unitario_cent": 2200
+        },
+        {
+          "produto_id": 10,
+          "quantidade": 2,
+          "preco_unitario_cent": 650
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "cliente_id": 4,
+      "data": "2025-05-03",
+      "estado": "entregue",
+      "linhas": [
+        {
+          "produto_id": 5,
+          "quantidade": 3,
+          "preco_unitario_cent": 1490
+        },
+        {
+          "produto_id": 10,
+          "quantidade": 6,
+          "preco_unitario_cent": 650
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "cliente_id": 3,
+      "data": "2025-05-12",
+      "estado": "enviada",
+      "linhas": [
+        {
+          "produto_id": 8,
+          "quantidade": 1,
+          "preco_unitario_cent": 8990
+        },
+        {
+          "produto_id": 9,
+          "quantidade": 2,
+          "preco_unitario_cent": 3450
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "cliente_id": 2,
+      "data": "2025-06-01",
+      "estado": "pendente",
+      "linhas": [
+        {
+          "produto_id": 4,
+          "quantidade": 2,
+          "preco_unitario_cent": 4990
+        },
+        {
+          "produto_id": 1,
+          "quantidade": 3,
+          "preco_unitario_cent": 1290
+        },
+        {
+          "produto_id": 10,
+          "quantidade": 1,
+          "preco_unitario_cent": 650
+        }
+      ]
+    }
+  ]
+}

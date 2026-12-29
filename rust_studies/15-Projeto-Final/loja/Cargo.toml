@@ -1,0 +1,11 @@
+[package]
+name = "loja"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Projeto final do Mini-Curso de Rust: uma CLI que consulta os dados da loja"
+
+[dependencies]
+clap = { version = "4.6.10", features = ["derive"] }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"

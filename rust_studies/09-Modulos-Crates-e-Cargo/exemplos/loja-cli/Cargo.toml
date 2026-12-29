@@ -1,0 +1,11 @@
+[package]
+name = "loja-cli"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+loja-nucleo = { path = "../loja-nucleo" }
+
+[lints]
+workspace = true

@@ -29,3 +29,7 @@ Thumbs.db
 
 # Rascunhos de trabalho dos cursos (apagados antes de gerar os Office)
 _rascunho/
+
+# Rust (rust_studies): saídas de compilação e lockfiles que o cargo cria ao executar os exemplos
+rust_studies/**/target/
+rust_studies/**/Cargo.lock
