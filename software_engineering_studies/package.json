@@ -1,0 +1,11 @@
+{
+  "name": "engenharia-de-software-estudos",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "verificar": "bun check --no-script && bun lint --no-script && bun fmt --check --no-script && bun test"
+  },
+  "devDependencies": {
+    "@types/bun": "1.5.0"
+  }
+}

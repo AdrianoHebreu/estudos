@@ -1,0 +1,5 @@
+# Criados pelo leitor e pelas ferramentas do Bun; não fazem parte do curso.
+# O bun.lock fica no repositório de propósito (módulo 10).
+treino/
+node_modules/
+*.tsbuildinfo

@@ -1,0 +1,3 @@
+# As aulas em Markdown não passam pelo bun fmt (o gerador do Word e do PowerPoint depende do formato delas).
+*.md
+tools/

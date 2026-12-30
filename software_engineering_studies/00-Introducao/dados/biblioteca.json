@@ -1,0 +1,322 @@
+{
+  "dataDeReferencia": "2026-12-15",
+  "leitores": [
+    {
+      "id": 1,
+      "nome": "Ana Ferreira",
+      "tipo": "adulto",
+      "email": "ana.ferreira@exemplo.pt"
+    },
+    {
+      "id": 2,
+      "nome": "Bruno Costa",
+      "tipo": "estudante",
+      "email": "bruno.costa@exemplo.pt"
+    },
+    {
+      "id": 3,
+      "nome": "Carla Mendes",
+      "tipo": "adulto",
+      "email": "carla.mendes@exemplo.pt"
+    },
+    {
+      "id": 4,
+      "nome": "Diogo Martins",
+      "tipo": "infantil",
+      "email": null
+    },
+    {
+      "id": 5,
+      "nome": "Eva Rodrigues",
+      "tipo": "estudante",
+      "email": "eva.rodrigues@exemplo.pt"
+    },
+    {
+      "id": 6,
+      "nome": "Filipe Sousa",
+      "tipo": "adulto",
+      "email": "filipe.sousa@exemplo.pt"
+    },
+    {
+      "id": 7,
+      "nome": "Gabriela Lopes",
+      "tipo": "adulto",
+      "email": "gabriela.lopes@exemplo.pt"
+    },
+    {
+      "id": 8,
+      "nome": "Henrique Almeida",
+      "tipo": "infantil",
+      "email": "familia.almeida@exemplo.pt"
+    }
+  ],
+  "livros": [
+    {
+      "id": "L01",
+      "titulo": "Os Lusíadas",
+      "autor": "Luís de Camões",
+      "ano": 1572,
+      "genero": "poesia"
+    },
+    {
+      "id": "L02",
+      "titulo": "Os Maias",
+      "autor": "Eça de Queirós",
+      "ano": 1888,
+      "genero": "romance"
+    },
+    {
+      "id": "L03",
+      "titulo": "A Cidade e as Serras",
+      "autor": "Eça de Queirós",
+      "ano": 1901,
+      "genero": "romance"
+    },
+    {
+      "id": "L04",
+      "titulo": "Mensagem",
+      "autor": "Fernando Pessoa",
+      "ano": 1934,
+      "genero": "poesia"
+    },
+    {
+      "id": "L05",
+      "titulo": "Bichos",
+      "autor": "Miguel Torga",
+      "ano": 1940,
+      "genero": "contos"
+    },
+    {
+      "id": "L06",
+      "titulo": "A Sibila",
+      "autor": "Agustina Bessa-Luís",
+      "ano": 1954,
+      "genero": "romance"
+    },
+    {
+      "id": "L07",
+      "titulo": "Aparição",
+      "autor": "Vergílio Ferreira",
+      "ano": 1959,
+      "genero": "romance"
+    },
+    {
+      "id": "L08",
+      "titulo": "Memorial do Convento",
+      "autor": "José Saramago",
+      "ano": 1982,
+      "genero": "romance"
+    },
+    {
+      "id": "L09",
+      "titulo": "Ensaio sobre a Cegueira",
+      "autor": "José Saramago",
+      "ano": 1995,
+      "genero": "romance"
+    },
+    {
+      "id": "L10",
+      "titulo": "A Fada Oriana",
+      "autor": "Sophia de Mello Breyner Andresen",
+      "ano": 1958,
+      "genero": "infantil"
+    }
+  ],
+  "exemplares": [
+    {
+      "id": "E01",
+      "livroId": "L01",
+      "estado": "emprestado"
+    },
+    {
+      "id": "E02",
+      "livroId": "L01",
+      "estado": "disponivel"
+    },
+    {
+      "id": "E03",
+      "livroId": "L02",
+      "estado": "disponivel"
+    },
+    {
+      "id": "E04",
+      "livroId": "L02",
+      "estado": "disponivel"
+    },
+    {
+      "id": "E05",
+      "livroId": "L03",
+      "estado": "emprestado"
+    },
+    {
+      "id": "E06",
+      "livroId": "L04",
+      "estado": "emprestado"
+    },
+    {
+      "id": "E07",
+      "livroId": "L04",
+      "estado": "em_reparacao"
+    },
+    {
+      "id": "E08",
+      "livroId": "L05",
+      "estado": "emprestado"
+    },
+    {
+      "id": "E09",
+      "livroId": "L06",
+      "estado": "disponivel"
+    },
+    {
+      "id": "E10",
+      "livroId": "L07",
+      "estado": "disponivel"
+    },
+    {
+      "id": "E11",
+      "livroId": "L08",
+      "estado": "disponivel"
+    },
+    {
+      "id": "E12",
+      "livroId": "L08",
+      "estado": "emprestado"
+    },
+    {
+      "id": "E13",
+      "livroId": "L09",
+      "estado": "disponivel"
+    },
+    {
+      "id": "E14",
+      "livroId": "L10",
+      "estado": "disponivel"
+    },
+    {
+      "id": "E15",
+      "livroId": "L10",
+      "estado": "disponivel"
+    }
+  ],
+  "emprestimos": [
+    {
+      "id": "P01",
+      "exemplarId": "E03",
+      "leitorId": 1,
+      "dataEmprestimo": "2026-10-01",
+      "dataLimite": "2026-10-15",
+      "dataDevolucao": "2026-10-14",
+      "renovacoes": 0
+    },
+    {
+      "id": "P02",
+      "exemplarId": "E11",
+      "leitorId": 2,
+      "dataEmprestimo": "2026-10-20",
+      "dataLimite": "2026-11-03",
+      "dataDevolucao": "2026-11-10",
+      "renovacoes": 0
+    },
+    {
+      "id": "P03",
+      "exemplarId": "E14",
+      "leitorId": 4,
+      "dataEmprestimo": "2026-11-02",
+      "dataLimite": "2026-11-16",
+      "dataDevolucao": "2026-11-16",
+      "renovacoes": 0
+    },
+    {
+      "id": "P04",
+      "exemplarId": "E01",
+      "leitorId": 5,
+      "dataEmprestimo": "2026-11-10",
+      "dataLimite": "2026-12-08",
+      "dataDevolucao": null,
+      "renovacoes": 1
+    },
+    {
+      "id": "P05",
+      "exemplarId": "E13",
+      "leitorId": 3,
+      "dataEmprestimo": "2026-11-25",
+      "dataLimite": "2026-12-09",
+      "dataDevolucao": "2026-12-12",
+      "renovacoes": 0
+    },
+    {
+      "id": "P06",
+      "exemplarId": "E05",
+      "leitorId": 6,
+      "dataEmprestimo": "2026-12-01",
+      "dataLimite": "2026-12-15",
+      "dataDevolucao": null,
+      "renovacoes": 0
+    },
+    {
+      "id": "P07",
+      "exemplarId": "E08",
+      "leitorId": 2,
+      "dataEmprestimo": "2026-12-05",
+      "dataLimite": "2026-12-19",
+      "dataDevolucao": null,
+      "renovacoes": 0
+    },
+    {
+      "id": "P08",
+      "exemplarId": "E09",
+      "leitorId": 7,
+      "dataEmprestimo": "2026-10-01",
+      "dataLimite": "2026-10-15",
+      "dataDevolucao": "2026-12-01",
+      "renovacoes": 0
+    },
+    {
+      "id": "P09",
+      "exemplarId": "E12",
+      "leitorId": 1,
+      "dataEmprestimo": "2026-12-10",
+      "dataLimite": "2026-12-24",
+      "dataDevolucao": null,
+      "renovacoes": 0
+    },
+    {
+      "id": "P10",
+      "exemplarId": "E06",
+      "leitorId": 8,
+      "dataEmprestimo": "2026-12-02",
+      "dataLimite": "2026-12-16",
+      "dataDevolucao": null,
+      "renovacoes": 0
+    }
+  ],
+  "reservas": [
+    {
+      "id": "R01",
+      "livroId": "L03",
+      "leitorId": 3,
+      "data": "2026-12-03"
+    },
+    {
+      "id": "R02",
+      "livroId": "L05",
+      "leitorId": 5,
+      "data": "2026-12-10"
+    },
+    {
+      "id": "R03",
+      "livroId": "L03",
+      "leitorId": 1,
+      "data": "2026-12-11"
+    }
+  ],
+  "pagamentos": [
+    {
+      "id": "G01",
+      "leitorId": 2,
+      "valorCent": 140,
+      "data": "2026-11-10"
+    }
+  ]
+}

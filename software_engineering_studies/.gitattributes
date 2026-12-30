@@ -1,0 +1,4 @@
+# O bun fmt --check exige fins de linha LF: o Git não converte estes ficheiros para CRLF no Windows.
+*.ts text eol=lf
+*.json text eol=lf
+*.lock text eol=lf
