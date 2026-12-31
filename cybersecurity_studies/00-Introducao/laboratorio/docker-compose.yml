@@ -1,0 +1,62 @@
+# Laboratório isolado do Mini-Curso de Cibersegurança.
+# Tudo corre numa rede Docker interna (sem saída para a internet) e todos os
+# nomes começam por "est-" para não se confundirem com o resto da máquina.
+#
+# Preparar (uma vez, com internet, para descarregar e construir as imagens):
+#   docker compose -p est-lab pull est-juice est-dvwa est-dvwa-db
+#   docker compose -p est-lab build est-atacante
+# Ligar o laboratório:
+#   docker compose -p est-lab up -d
+# Entrar na máquina do atacante:
+#   docker exec -it est-atacante bash
+# Desligar e apagar tudo no fim:
+#   docker compose -p est-lab down -v
+
+networks:
+  est-lab:
+    name: est-lab
+    internal: true   # a rede não tem rota para a internet: o tráfego fica cá dentro
+
+volumes:
+  est-dvwa-dados:
+    name: est-dvwa-dados
+
+services:
+  est-juice:
+    image: bkimminich/juice-shop:v18.0.0
+    container_name: est-juice
+    networks: [est-lab]
+    restart: "no"
+
+  est-dvwa:
+    image: ghcr.io/digininja/dvwa:latest
+    container_name: est-dvwa
+    environment:
+      DB_SERVER: est-dvwa-db
+      DEFAULT_SECURITY_LEVEL: low   # as aulas começam no nível mais fácil
+    depends_on: [est-dvwa-db]
+    networks: [est-lab]
+    restart: "no"
+
+  # Base de dados do DVWA. As credenciais são as de exemplo do próprio projeto.
+  est-dvwa-db:
+    image: mariadb:10
+    container_name: est-dvwa-db
+    environment:
+      MYSQL_ROOT_PASSWORD: dvwa
+      MYSQL_DATABASE: dvwa
+      MYSQL_USER: dvwa
+      MYSQL_PASSWORD: p@ssw0rd
+    volumes:
+      - est-dvwa-dados:/var/lib/mysql
+    networks: [est-lab]
+    restart: "no"
+
+  est-atacante:
+    build: ./atacante
+    image: est-atacante:curso
+    container_name: est-atacante
+    networks: [est-lab]
+    tty: true
+    stdin_open: true
+    command: sleep infinity

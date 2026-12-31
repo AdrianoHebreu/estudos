@@ -1,0 +1,133 @@
+{
+  "natureza": "Registos normalizados e inteiramente fictícios. Não são exportações do Windows ou da firewall.",
+  "grupos_criticos": {
+    "GG-ADM-SERVIDORES": [
+      "SRV-GESTAO"
+    ]
+  },
+  "autorizacoes": [
+    {
+      "pedido": "LAB-013",
+      "executor": "U-OPERADOR",
+      "conta": "U-ALICE",
+      "grupo": "GG-ADM-SERVIDORES",
+      "inicio": "2025-02-14T09:00:00Z",
+      "fim": "2025-02-14T09:10:00Z"
+    },
+    {
+      "pedido": "LAB-014",
+      "executor": "U-OPERADOR",
+      "conta": "U-CARLA",
+      "grupo": "GG-ADM-SERVIDORES",
+      "inicio": "2025-02-14T09:05:00Z",
+      "fim": "2025-02-14T09:14:00Z"
+    }
+  ],
+  "eventos": [
+    {
+      "id": "E01",
+      "codigo": 4728,
+      "hora": "2025-02-14T09:00:00Z",
+      "ativo": "DC-LAB",
+      "executor": "U-OPERADOR",
+      "conta": "U-ALICE",
+      "grupo": "GG-ADM-SERVIDORES",
+      "pedido": "LAB-013"
+    },
+    {
+      "id": "E02",
+      "codigo": 4728,
+      "hora": "2025-02-14T09:01:00Z",
+      "ativo": "DC-LAB",
+      "executor": "U-OPERADOR",
+      "conta": "U-BRUNO",
+      "grupo": "GG-ADM-SERVIDORES",
+      "pedido": "LAB-013"
+    },
+    {
+      "id": "E03",
+      "codigo": 4624,
+      "hora": "2025-02-14T09:03:00Z",
+      "ativo": "SRV-GESTAO",
+      "conta": "U-ALICE",
+      "sessao": "0x51"
+    },
+    {
+      "id": "E04",
+      "codigo": 4672,
+      "hora": "2025-02-14T09:03:01Z",
+      "ativo": "SRV-GESTAO",
+      "conta": "U-ALICE",
+      "sessao": "0x51"
+    },
+    {
+      "id": "E05",
+      "codigo": 4672,
+      "hora": "2025-02-14T09:04:00Z",
+      "ativo": "SRV-GESTAO",
+      "conta": "SYSTEM",
+      "sessao": "0x3e7"
+    },
+    {
+      "id": "E06",
+      "codigo": 4624,
+      "hora": "2025-02-14T09:06:00Z",
+      "ativo": "SRV-GESTAO",
+      "conta": "U-BRUNO",
+      "sessao": "0x52"
+    },
+    {
+      "id": "E07",
+      "codigo": 4672,
+      "hora": "2025-02-14T09:06:01Z",
+      "ativo": "SRV-GESTAO",
+      "conta": "U-BRUNO",
+      "sessao": "0x52"
+    },
+    {
+      "id": "E08",
+      "codigo": 4728,
+      "hora": "2025-02-14T09:15:00Z",
+      "ativo": "DC-LAB",
+      "executor": "U-OPERADOR",
+      "conta": "U-CARLA",
+      "grupo": "GG-ADM-SERVIDORES",
+      "pedido": "LAB-014"
+    }
+  ],
+  "fluxos_permitidos": [
+    {
+      "origem": "BASTIAO",
+      "destino": "GESTAO",
+      "servico": "administracao"
+    },
+    {
+      "origem": "APP",
+      "destino": "DADOS",
+      "servico": "consulta"
+    }
+  ],
+  "observacoes_rede": [
+    {
+      "id": "F01",
+      "origem": "BASTIAO",
+      "destino": "GESTAO",
+      "servico": "administracao",
+      "decisao": "permitido"
+    },
+    {
+      "id": "F02",
+      "origem": "POSTOS",
+      "destino": "GESTAO",
+      "servico": "administracao",
+      "decisao": "permitido"
+    },
+    {
+      "id": "F03",
+      "origem": "APP",
+      "destino": "DADOS",
+      "servico": "consulta",
+      "decisao": "bloqueado"
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+title = "Regra do token fictício do curso"
+
+[[rules]]
+id = "curso-token-ficticio"
+description = "Marcador de credencial fictícia para o exercício"
+regex = '''CURSO12_TOKEN_[A-Z0-9]{12}'''
+keywords = ["CURSO12_TOKEN_"]

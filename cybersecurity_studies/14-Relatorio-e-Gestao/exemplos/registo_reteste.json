@@ -1,0 +1,59 @@
+{
+  "natureza": "Cenário inteiramente fictício para revisão de relatórios e evidências.",
+  "achado": {
+    "id": "P14-01",
+    "ativo": "PORTAL-LAB",
+    "controlo": "leitura de relatórios por unidade",
+    "versao_alvo": "LAB-1.1",
+    "casos_esperados": {
+      "leitura_outra_unidade": "recusada",
+      "leitura_unidade_propria": "permitida"
+    }
+  },
+  "revalidacoes": [
+    {
+      "id": "R14-01",
+      "ativo": "PORTAL-LAB",
+      "controlo": "leitura de relatórios por unidade",
+      "versao": "LAB-1.1",
+      "casos": {
+        "leitura_unidade_propria": {
+          "resultado": "permitida",
+          "prova": "EV-01"
+        }
+      }
+    },
+    {
+      "id": "R14-02",
+      "ativo": "PORTAL-LAB",
+      "controlo": "leitura de relatórios por unidade",
+      "versao": "LAB-1.1",
+      "casos": {
+        "leitura_outra_unidade": {
+          "resultado": "recusada",
+          "prova": "EV-02"
+        },
+        "leitura_unidade_propria": {
+          "resultado": "recusada",
+          "prova": "EV-03"
+        }
+      }
+    },
+    {
+      "id": "R14-03",
+      "ativo": "PORTAL-LAB",
+      "controlo": "leitura de relatórios por unidade",
+      "versao": "LAB-1.1",
+      "casos": {
+        "leitura_outra_unidade": {
+          "resultado": "recusada",
+          "prova": "EV-04"
+        },
+        "leitura_unidade_propria": {
+          "resultado": "permitida",
+          "prova": "EV-05"
+        }
+      }
+    }
+  ]
+}

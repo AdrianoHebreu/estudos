@@ -1,0 +1,2 @@
+# Manifesto de treino para SCA. Não é instalado no Dockerfile.
+Jinja2==3.1.6

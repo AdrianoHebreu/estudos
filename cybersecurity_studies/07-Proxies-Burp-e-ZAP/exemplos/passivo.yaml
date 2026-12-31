@@ -1,0 +1,23 @@
+# Plano do ZAP (Automation Framework): percorre o alvo e faz só análise passiva.
+# Não inclui o job activeScan, por isso não envia ataques.
+env:
+  contexts:
+    - name: laboratorio
+      urls: ["http://est-juice:3000"]
+      includePaths: ["http://est-juice:3000.*"]   # o âmbito: nada fora daqui
+  parameters:
+    failOnError: true
+jobs:
+  - type: spider
+    parameters:
+      context: laboratorio
+      maxDuration: 1        # minutos
+      maxDepth: 3
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 2
+  - type: report
+    parameters:
+      template: traditional-json
+      reportDir: /tmp/zap
+      reportFile: relatorio

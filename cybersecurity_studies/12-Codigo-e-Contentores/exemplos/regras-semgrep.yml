@@ -1,0 +1,7 @@
+rules:
+  - id: curso-debug-ativo
+    message: A configuração da aplicação ativa o modo de depuração.
+    languages:
+      - python
+    severity: WARNING
+    pattern: $APP.config["DEBUG"] = True

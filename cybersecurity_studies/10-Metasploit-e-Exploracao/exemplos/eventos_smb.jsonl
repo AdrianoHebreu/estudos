@@ -1,0 +1,9 @@
+{"hora":"2025-02-14T08:53:00Z","ativo":"SRV-ARQUIVO","origem":"LAB-ORIGEM-X","tipo":"partilha_5140","sessao":"0x10"}
+{"hora":"2025-02-14T09:00:20Z","ativo":"SRV-ARQUIVO","origem":"LAB-ORIGEM-X","tipo":"alerta_ids"}
+{"hora":"2025-02-14T09:00:42Z","ativo":"SRV-ARQUIVO","origem":"LAB-ORIGEM-X","tipo":"logon_4624","tipo_logon":3,"sessao":"0x21"}
+{"hora":"2025-02-14T09:01:00Z","ativo":"SRV-ARQUIVO","origem":"LAB-ORIGEM-X","tipo":"partilha_5140","sessao":"0x21"}
+{"hora":"2025-02-14T09:04:00Z","ativo":"PC-LEGADO","origem":"LAB-POSTO-1","tipo":"fluxo_smb_permitido","porta":445}
+{"hora":"2025-02-14T09:05:00Z","ativo":"SRV-IMAGEM","origem":"LAB-ORIGEM-Y","tipo":"alerta_ids"}
+{"hora":"2025-02-14T09:10:00Z","ativo":"SRV-FICHEIROS","origem":"LAB-SUPORTE","tipo":"logon_4624","tipo_logon":3,"sessao":"0x34","mudanca":"LAB-42"}
+{"hora":"2025-02-14T09:10:05Z","ativo":"SRV-FICHEIROS","origem":"LAB-SUPORTE","tipo":"partilha_5140","sessao":"0x34","mudanca":"LAB-42"}
+{"hora":"2025-02-14T09:13:00Z","ativo":"SRV-IMAGEM","origem":"LAB-ORIGEM-Y","tipo":"partilha_5140","sessao":"0x49"}

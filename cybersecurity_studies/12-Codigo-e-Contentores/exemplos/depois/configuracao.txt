@@ -1,0 +1,2 @@
+# Em execução, o mecanismo de segredos deve fornecer APP_TOKEN.
+APP_TOKEN=fornecido-externamente

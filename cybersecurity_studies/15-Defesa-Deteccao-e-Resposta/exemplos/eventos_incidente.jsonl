@@ -1,0 +1,11 @@
+{"id":"EV-01","hora":"2025-02-14T09:00:00Z","fonte":"windows-seguranca","ativo":"SRV-PORTAL","origem":"LAB-ORIGEM-A","conta":"U-ANA","tipo":"autenticacao_falha","codigo":4625}
+{"id":"EV-02","hora":"2025-02-14T09:01:00Z","fonte":"windows-seguranca","ativo":"SRV-PORTAL","origem":"LAB-ORIGEM-A","conta":"U-ANA","tipo":"autenticacao_falha","codigo":4625}
+{"id":"EV-03","hora":"2025-02-14T09:02:00Z","fonte":"windows-seguranca","ativo":"SRV-PORTAL","origem":"LAB-ORIGEM-A","conta":"U-ANA","tipo":"autenticacao_falha","codigo":4625}
+{"id":"IDS-01","hora":"2025-02-14T09:02:40Z","fonte":"sensor-rede-lab","ativo":"SRV-PORTAL","origem":"LAB-ORIGEM-A","tipo":"alerta_ids","regra":"LAB-PORTAL-01","acao":"allowed"}
+{"id":"IDS-02","hora":"2025-02-14T09:02:50Z","fonte":"sensor-rede-lab","ativo":"SRV-PORTAL","origem":"LAB-ORIGEM-X","tipo":"alerta_ids","regra":"LAB-PORTAL-01","acao":"allowed"}
+{"id":"EV-04","hora":"2025-02-14T09:03:00Z","fonte":"windows-seguranca","ativo":"SRV-PORTAL","origem":"LAB-ORIGEM-A","conta":"U-ANA","tipo":"autenticacao_sucesso","codigo":4624}
+{"id":"EV-05","hora":"2025-02-14T09:06:00Z","fonte":"windows-seguranca","ativo":"SRV-PORTAL","origem":"LAB-ORIGEM-B","conta":"U-BRUNO","tipo":"autenticacao_falha","codigo":4625}
+{"id":"EV-06","hora":"2025-02-14T09:07:00Z","fonte":"windows-seguranca","ativo":"SRV-PORTAL","origem":"LAB-ORIGEM-B","conta":"U-BRUNO","tipo":"autenticacao_falha","codigo":4625}
+{"id":"EV-06","hora":"2025-02-14T09:07:00Z","fonte":"windows-seguranca","ativo":"SRV-PORTAL","origem":"LAB-ORIGEM-B","conta":"U-BRUNO","tipo":"autenticacao_falha","codigo":4625}
+{"id":"EV-07","hora":"2025-02-14T09:10:00Z","fonte":"windows-seguranca","ativo":"SRV-PORTAL","origem":"LAB-ORIGEM-B","conta":"U-BRUNO","tipo":"autenticacao_sucesso","codigo":4624}
+{"id":"EV-08","hora":"2025-02-14T09:04:50Z","fonte":"windows-seguranca","ativo":"SRV-PORTAL","origem":"LAB-ORIGEM-B","conta":"U-BRUNO","tipo":"autenticacao_falha","codigo":4625}

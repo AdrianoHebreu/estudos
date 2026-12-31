@@ -1,0 +1,6 @@
+# Criados durante o trabalho; não fazem parte do curso.
+_rascunho/
+__pycache__/
+*.pcap
+*.cap
+tools/__pycache__/

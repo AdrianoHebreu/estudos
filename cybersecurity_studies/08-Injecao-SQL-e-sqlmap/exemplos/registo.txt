@@ -1,0 +1,7 @@
+2026-12-31T09:00:01 172.19.0.9 GET /produtos?nome=caneca 200
+2026-12-31T09:00:04 172.19.0.7 GET /produtos?nome=[1] 500 erro_sql="syntax error"
+2026-12-31T09:00:05 172.19.0.7 GET /produtos?nome=[2] 500 erro_sql="syntax error"
+2026-12-31T09:00:05 172.19.0.7 GET /produtos?nome=[3] 500 erro_sql="unrecognized token"
+2026-12-31T09:00:06 172.19.0.7 GET /produtos?id=[4] 500 erro_sql="no such column"
+2026-12-31T09:03:10 172.19.0.9 GET /produtos?nome=copo 200
+2026-12-31T09:05:42 172.19.0.8 GET /produtos?nome=[5] 500 erro_sql="syntax error"

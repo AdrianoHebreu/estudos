@@ -1,0 +1,83 @@
+{
+  "natureza": "Dados fictícios normalizados para treino. Não correspondem a exportações nativas.",
+  "alertas": [
+    {
+      "id": "N-01",
+      "ferramenta": "Nikto",
+      "ativo": "WEB-01",
+      "superficie": "HTTPS /entrada",
+      "controlo": "CABECALHO-XCTO",
+      "severidade": "informativa",
+      "evidencia": "Resposta do portal sem X-Content-Type-Options."
+    },
+    {
+      "id": "P-11",
+      "ferramenta": "Nuclei",
+      "ativo": "WEB-01",
+      "superficie": "HTTPS /entrada",
+      "controlo": "CABECALHO-XCTO",
+      "severidade": "informativa",
+      "evidencia": "Ausência do mesmo cabeçalho na resposta ao percurso observado."
+    },
+    {
+      "id": "P-12",
+      "ferramenta": "Nuclei",
+      "ativo": "SRV-02",
+      "superficie": "HTTPS servidor web",
+      "controlo": "LAB-PACOTE-1",
+      "severidade": "alta",
+      "evidencia": "A versão no cabeçalho Server é 2.4.10."
+    },
+    {
+      "id": "G-21",
+      "ferramenta": "Greenbone/OpenVAS",
+      "ativo": "SRV-02",
+      "superficie": "HTTPS servidor web",
+      "controlo": "LAB-PACOTE-1",
+      "severidade": "alta",
+      "qod": 30,
+      "evidencia": "Inferência a partir da versão anunciada no cabeçalho Server."
+    },
+    {
+      "id": "P-13",
+      "ferramenta": "Nuclei",
+      "ativo": "WEB-03",
+      "superficie": "HTTPS /relatorio",
+      "controlo": "LAB-PAGINA-1",
+      "severidade": "média",
+      "evidencia": "Resposta HTTP 200 com o título genérico do portal."
+    },
+    {
+      "id": "G-22",
+      "ferramenta": "Greenbone/OpenVAS",
+      "ativo": "SRV-04",
+      "superficie": "HTTPS consola",
+      "controlo": "TLS-VALIDADE",
+      "severidade": "média",
+      "evidencia": "O relatório sinaliza validade expirada. A hora da recolha e o certificado original não constam do excerto."
+    }
+  ],
+  "revisoes": [
+    {
+      "ativo": "WEB-01",
+      "superficie": "HTTPS /entrada",
+      "controlo": "CABECALHO-XCTO",
+      "estado": "confirmado",
+      "fundamento": "A política do portal pede o cabeçalho e a resposta arquivada confirma a ausência."
+    },
+    {
+      "ativo": "SRV-02",
+      "superficie": "HTTPS servidor web",
+      "controlo": "LAB-PACOTE-1",
+      "estado": "falso positivo",
+      "fundamento": "O inventário do serviço em execução regista lab-httpd 2.4.10-7.lab2. O boletim fictício LAB-2025-01 confirma a correção nessa revisão."
+    },
+    {
+      "ativo": "WEB-03",
+      "superficie": "HTTPS /relatorio",
+      "controlo": "LAB-PAGINA-1",
+      "estado": "inconclusivo",
+      "fundamento": "O HTTP 200 e o título não identificam o conteúdo. Falta evidência do encaminhamento e do controlo de acesso."
+    }
+  ]
+}

@@ -1,0 +1,2 @@
+# Marcador fictício. Não é uma credencial de nenhum serviço.
+APP_TOKEN=CURSO12_TOKEN_FICTICIO2025
